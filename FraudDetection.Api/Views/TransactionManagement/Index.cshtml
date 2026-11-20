@@ -1,0 +1,1276 @@
+﻿@model IEnumerable<FraudDetection.Api.Models.Transaction>
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Transaction Approval Center";
+
+    var isAdmin = User.IsInRole("Admin");
+    var isFinance = User.IsInRole("FinanceManager");
+    var isReviewer = User.IsInRole("Reviewer");
+
+    var canCreateOrEdit = isAdmin || isReviewer;
+    var canManageApprovals = isAdmin || isFinance;
+
+    var transactions = Model?.ToList() ?? new List<FraudDetection.Api.Models.Transaction>();
+
+    var total = transactions.Count;
+    var fraud = transactions.Count(t => t.IsFraud);
+    var safe = total - fraud;
+
+    var pending = transactions.Count(t =>
+        t.ApprovalStatus == "Pending" ||
+        t.ApprovalStatus == "Pending Approval");
+
+    var onHold = transactions.Count(t =>
+        t.ApprovalStatus == "On Hold" ||
+        t.IsOnHold);
+
+    var approved = transactions.Count(t =>
+        t.ApprovalStatus == "Approved");
+
+    var rejected = transactions.Count(t =>
+        t.ApprovalStatus == "Rejected");
+
+    var paid = transactions.Count(t =>
+        t.PaymentStatus == "Paid (Demo)" ||
+        t.PaymentStatus == "Success");
+
+    var totalAmount = transactions.Sum(t => t.Amount);
+
+    var indianCulture = System.Globalization.CultureInfo.GetCultureInfo("en-IN");
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Transaction Approval Center | FraudGuard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 25px;
+            background: #080D0A;
+            color: #E8F0EA;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: auto;
+        }
+
+        .top,
+        .toolbar,
+        .bulk-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .top {
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 27px;
+        }
+
+        h2 {
+            font-size: 18px;
+            margin: 0 0 7px;
+        }
+
+        .muted {
+            color: #91A397;
+            font-size: 12px;
+        }
+
+        .btn {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px 13px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: bold;
+            border: 1px solid #34483A;
+            background: #17231B;
+            color: #DCE9DF;
+            cursor: pointer;
+        }
+
+            .btn.primary {
+                background: #4ADE80;
+                color: #07120A;
+                border-color: #4ADE80;
+            }
+
+            .btn.danger {
+                background: #421C26;
+                color: #FB7185;
+                border-color: #71303C;
+            }
+
+            .btn.warning {
+                background: #3B3218;
+                color: #FBBF24;
+                border-color: #806A2A;
+            }
+
+            .btn.info {
+                background: #172B3B;
+                color: #60A5FA;
+                border-color: #31516B;
+            }
+
+            .btn:disabled {
+                opacity: .4;
+                cursor: not-allowed;
+            }
+
+            .btn:hover:not(:disabled) {
+                opacity: .85;
+            }
+
+        /* STATS */
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 13px;
+            margin-bottom: 22px;
+        }
+
+        .card {
+            background: #111B14;
+            border: 1px solid #26382B;
+            border-radius: 11px;
+            padding: 17px;
+            min-height: 105px;
+        }
+
+        .stat-label {
+            color: #91A397;
+            font-size: 12px;
+        }
+
+        .number {
+            font-size: 25px;
+            font-weight: bold;
+            margin-top: 10px;
+            overflow-wrap: anywhere;
+        }
+
+        .amount-number {
+            font-size: 22px;
+            white-space: nowrap;
+        }
+
+        .stat-description {
+            color: #718276;
+            font-size: 10px;
+            margin-top: 7px;
+        }
+
+        .green {
+            color: #4ADE80;
+        }
+
+        .red {
+            color: #FB7185;
+        }
+
+        .yellow {
+            color: #FBBF24;
+        }
+
+        .blue {
+            color: #60A5FA;
+        }
+
+        .teal {
+            color: #5EEAD4;
+        }
+
+        /* FILTERS */
+
+        .toolbar {
+            margin-bottom: 15px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 9px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        input,
+        select {
+            background: #111B14;
+            border: 1px solid #34483A;
+            color: #E8F0EA;
+            padding: 10px 11px;
+            border-radius: 7px;
+            outline: none;
+            font-size: 12px;
+        }
+
+        input {
+            min-width: 180px;
+        }
+
+            input:focus,
+            select:focus {
+                border-color: #4ADE80;
+            }
+
+        /* ALERTS */
+
+        .alerts {
+            margin-bottom: 15px;
+        }
+
+        .alert {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+            .alert.success {
+                background: #123B25;
+                border: 1px solid #28633D;
+                color: #4ADE80;
+            }
+
+            .alert.error {
+                background: #421C26;
+                border: 1px solid #71303C;
+                color: #FB7185;
+            }
+
+        /* TABLE */
+
+        .table-wrap {
+            overflow-x: auto;
+            background: #111B14;
+            border: 1px solid #26382B;
+            border-radius: 12px;
+        }
+
+        table {
+            width: 100%;
+            min-width: 1550px;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 13px 11px;
+            text-align: left;
+            border-bottom: 1px solid #26382B;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        th {
+            color: #91A397;
+            background: #17231B;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        tr:hover td {
+            background: #17231B;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 9px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .status-safe,
+        .status-approved {
+            background: #123B25;
+            color: #4ADE80;
+        }
+
+        .status-fraud,
+        .status-hold,
+        .status-rejected {
+            background: #421C26;
+            color: #FB7185;
+        }
+
+        .status-pending {
+            background: #3B3218;
+            color: #FBBF24;
+        }
+
+        .status-paid {
+            background: #153B37;
+            color: #5EEAD4;
+        }
+
+        .status-neutral {
+            background: #26342B;
+            color: #C5D2C8;
+        }
+
+        .action-cell {
+            min-width: 460px;
+            white-space: normal;
+        }
+
+        .action-form {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin: 4px 3px;
+        }
+
+            .action-form input {
+                width: 125px;
+                min-width: 125px;
+                padding: 8px;
+            }
+
+            .action-form .btn {
+                padding: 8px 10px;
+            }
+
+        .select-box {
+            width: 18px;
+            height: 18px;
+            min-width: 18px;
+            accent-color: #4ADE80;
+            cursor: pointer;
+            vertical-align: middle;
+        }
+
+        /* BULK */
+
+        .bulk-card {
+            margin-top: 18px;
+            border: 1px solid #36513C;
+            background: linear-gradient(145deg, #111B14, #17251B);
+            border-radius: 13px;
+            padding: 22px;
+        }
+
+        .bulk-header {
+            margin-bottom: 18px;
+        }
+
+        .bulk-count {
+            color: #4ADE80;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .bulk-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+            .bulk-controls input[type="text"] {
+                flex: 1;
+                min-width: 230px;
+            }
+
+        .bulk-note {
+            color: #91A397;
+            font-size: 11px;
+            line-height: 1.6;
+            margin-top: 14px;
+        }
+
+        .empty {
+            padding: 45px;
+            text-align: center;
+            color: #91A397;
+        }
+
+        .footer {
+            color: #91A397;
+            font-size: 12px;
+            padding: 15px 2px;
+        }
+
+        .manual-review {
+            display: inline-block;
+            margin: 4px 3px;
+        }
+
+        @@media(max-width:650px) {
+            body {
+                padding: 13px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+
+            .filters {
+                width: 100%;
+            }
+
+                .filters input,
+                .filters select {
+                    width: 100%;
+                }
+
+            .bulk-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+                .bulk-controls input[type="text"],
+                .bulk-controls button {
+                    width: 100%;
+                }
+
+            .amount-number {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <!-- HEADER -->
+
+        <div class="top">
+            <div>
+                <h1>Payment Approval Center</h1>
+                <div class="muted">
+                    Fraud monitoring · Transaction review · Payment control
+                </div>
+            </div>
+
+            <div>
+                <a class="btn" href="/Dashboard/Index">Dashboard</a>
+
+                <a class="btn" href="/Transactions/ExportCsv">Export CSV</a>
+
+                @if (canCreateOrEdit)
+                {
+                    <a class="btn primary" href="/Transactions/Create">
+                        + New Transaction
+                    </a>
+                }
+            </div>
+        </div>
+
+        <!-- ALERTS -->
+
+        <div class="alerts">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert success">
+                    @TempData["Success"]
+                </div>
+            }
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert error">
+                    @TempData["Error"]
+                </div>
+            }
+        </div>
+
+        <!-- SUMMARY CARDS -->
+
+        <div class="stats">
+
+            <div class="card">
+                <div class="stat-label">Total Transactions</div>
+                <div class="number">@total</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">Total Transaction Amount</div>
+                <div class="number amount-number">
+                    ₹@totalAmount.ToString("N2", indianCulture)
+                </div>
+                <div class="stat-description">
+                    Total value of listed transactions
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">Fraud Detected</div>
+                <div class="number red">@fraud</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">Safe Transactions</div>
+                <div class="number green">@safe</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">Pending Approval</div>
+                <div class="number yellow">@pending</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">On Hold</div>
+                <div class="number red">@onHold</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">Approved</div>
+                <div class="number green">@approved</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">Rejected</div>
+                <div class="number red">@rejected</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">Paid</div>
+                <div class="number teal">@paid</div>
+            </div>
+
+        </div>
+
+        <!-- FILTERS -->
+
+        <div class="toolbar">
+            <div>
+                <strong>Transaction Register</strong>
+                <div class="muted">
+                    Search and filter transactions by risk, approval and payment status
+                </div>
+            </div>
+
+            <div class="filters">
+
+                <input type="text"
+                       id="tableSearch"
+                       placeholder="Search transaction..." />
+
+                <select id="fraudFilter">
+                    <option value="">All Fraud Results</option>
+                    <option value="fraud">Fraud</option>
+                    <option value="safe">Safe</option>
+                </select>
+
+                <select id="approvalFilter">
+                    <option value="">All Approval Status</option>
+                    <option value="Pending">Pending Approval</option>
+                    <option value="On Hold">On Hold</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+
+                <select id="paymentFilter">
+                    <option value="">All Payment Status</option>
+                    <option value="Not Initiated">Not Initiated</option>
+                    <option value="Pending Approval">Pending Approval</option>
+                    <option value="On Hold">On Hold</option>
+                    <option value="Approved - Awaiting Payment">Awaiting Payment</option>
+                    <option value="Processing (Demo)">Processing</option>
+                    <option value="Paid (Demo)">Paid (Demo)</option>
+                    <option value="Success">Success</option>
+                    <option value="Failed">Failed</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+
+                <select id="riskFilter">
+                    <option value="">All Risk Levels</option>
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
+                </select>
+
+                <button type="button"
+                        class="btn primary"
+                        onclick="applyTableFilters()">
+                    Apply
+                </button>
+
+                <button type="button"
+                        class="btn"
+                        onclick="clearTableFilters()">
+                    Clear
+                </button>
+
+            </div>
+        </div>
+
+        <!-- TRANSACTION TABLE -->
+
+        <div class="table-wrap">
+
+            @if (!transactions.Any())
+            {
+                <div class="empty">
+                    No transactions found. Add your first transaction.
+                </div>
+            }
+            else
+            {
+                <table id="transactionTable">
+
+                    <thead>
+                        <tr>
+                            @if (canManageApprovals)
+                            {
+                                <th>
+                                    <input type="checkbox"
+                                           id="selectAll"
+                                           class="select-box"
+                                           title="Select all visible transactions" />
+                                </th>
+                            }
+
+                            <th>#</th>
+                            <th>Transaction No.</th>
+                            <th>Customer ID</th>
+                            <th>Amount</th>
+                            <th>Date</th>
+                            <th>Risk Score</th>
+                            <th>Risk Level</th>
+                            <th>Fraud Result</th>
+                            <th>Approval Status</th>
+                            <th>Payment Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in transactions)
+                        {
+                            var approval = item.ApprovalStatus ?? "Pending";
+                            var payment = item.PaymentStatus ?? "Not Initiated";
+                            var risk = item.RiskLevel ?? "Low";
+                            var fraudValue = item.IsFraud ? "fraud" : "safe";
+
+                            var isPending =
+                            approval == "Pending" ||
+                            approval == "Pending Approval";
+
+                            var canEdit =
+                            isPending || approval == "On Hold";
+
+                            var canApprove =
+                            (approval == "Pending" ||
+                            approval == "Pending Approval") &&
+                            !item.IsFraud &&
+                            risk != "High" &&
+                            item.Amount <= 10000;
+
+                            var canReject =
+                            approval == "Pending" ||
+                            approval == "On Hold";
+
+                            var canProcessPayment =
+                            approval == "Approved" &&
+                            payment == "Approved - Awaiting Payment" &&
+                            !item.IsFraud &&
+                            risk != "High";
+
+                            var approvalClass =
+                            approval == "Approved" ? "status-approved" :
+                            approval == "Rejected" ? "status-rejected" :
+                            approval == "On Hold" ? "status-hold" :
+                            "status-pending";
+
+                            var paymentClass =
+                            payment == "Paid (Demo)" || payment == "Success"
+                            ? "status-paid" :
+                            payment == "Rejected" || payment == "Failed"
+                            ? "status-rejected" :
+                            payment == "On Hold"
+                            ? "status-hold" :
+                            payment == "Approved - Awaiting Payment"
+                            ? "status-pending" :
+                            "status-neutral";
+
+                            <tr data-approval="@approval"
+                                data-payment="@payment"
+                                data-risk="@risk"
+                                data-fraud="@fraudValue">
+
+                                @if (canManageApprovals)
+                                {
+                                    <td>
+                                        <input type="checkbox"
+                                               class="select-box transaction-select"
+                                               value="@item.Id"
+                                               data-approval="@approval"
+                                               data-fraud="@item.IsFraud.ToString().ToLowerInvariant()"
+                                               data-risk="@risk"
+                                               data-amount="@item.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                               title="Select transaction @item.TransactionNumber" />
+                                    </td>
+                                }
+
+                                <td>@item.Id</td>
+
+                                <td>
+                                    <strong>@item.TransactionNumber</strong>
+                                </td>
+
+                                <td>@item.CustomerId</td>
+
+                                <td>
+                                    ₹@item.Amount.ToString("N2", indianCulture)
+                                </td>
+
+                                <td>
+                                    @item.TransactionDate.ToString("dd MMM yyyy")
+                                </td>
+
+                                <td>@item.RiskScore / 100</td>
+
+                                <td>
+                                    <span class="badge @(risk == "High" ? "status-fraud" : risk == "Medium" ? "status-pending" : "status-safe")">
+                                        @risk
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @if (item.IsFraud)
+                                    {
+                                        <span class="badge status-fraud">FRAUD</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge status-safe">SAFE</span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <span class="badge @approvalClass">
+                                        @approval
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="badge @paymentClass">
+                                        @payment
+                                    </span>
+                                </td>
+
+                                <td class="action-cell">
+
+                                    <a class="btn info"
+                                       href="/Transactions/Details/@item.Id">
+                                        View
+                                    </a>
+
+                                    @if (canEdit && canCreateOrEdit)
+                                    {
+                                        <a class="btn warning"
+                                           href="/Transactions/Edit/@item.Id">
+                                            Edit
+                                        </a>
+                                    }
+
+                                    @if (canManageApprovals && canApprove)
+                                    {
+                                        <form method="post"
+                                              action="/Transactions/Approve/@item.Id"
+                                              class="action-form">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="text"
+                                                   name="remarks"
+                                                   maxlength="500"
+                                                   placeholder="Approval remarks"
+                                                   required />
+
+                                            <button type="submit"
+                                                    class="btn primary">
+                                                Accept
+                                            </button>
+                                        </form>
+                                    }
+
+                                    @if (canManageApprovals && canReject)
+                                    {
+                                        <form method="post"
+                                              action="/Transactions/Reject/@item.Id"
+                                              class="action-form"
+                                              onsubmit="return confirm('Are you sure you want to reject this transaction?');">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="text"
+                                                   name="remarks"
+                                                   maxlength="500"
+                                                   placeholder="Rejection reason"
+                                                   required />
+
+                                            <button type="submit"
+                                                    class="btn danger">
+                                                Reject
+                                            </button>
+                                        </form>
+                                    }
+
+                                    @if (isPending && !canApprove)
+                                    {
+                                        <span class="badge status-hold manual-review">
+                                            Approval Required
+                                        </span>
+                                    }
+
+                                    @if (approval == "On Hold")
+                                    {
+                                        <span class="badge status-hold manual-review">
+                                            Payment Hold
+                                        </span>
+                                    }
+
+                                    @if (canManageApprovals && canProcessPayment)
+                                    {
+                                        <form method="post"
+                                              action="/Transactions/ProcessPayment/@item.Id"
+                                              class="action-form"
+                                              onsubmit="return confirm('Run demo payment simulation? No real money will be transferred.');">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <button type="submit"
+                                                    class="btn primary">
+                                                Process Demo Payment
+                                            </button>
+                                        </form>
+                                    }
+
+                                    @if (canManageApprovals &&
+                                                                approval == "Approved" &&
+                                                                !canProcessPayment)
+                                    {
+                                        <span class="badge status-neutral">
+                                            Payment Not Available
+                                        </span>
+                                    }
+
+                                    @if (approval == "Rejected")
+                                    {
+                                        <span class="badge status-rejected">
+                                            Rejected · Locked
+                                        </span>
+                                    }
+
+                                    @if (payment == "Paid (Demo)" || payment == "Success")
+                                    {
+                                        <span class="badge status-paid">
+                                            Payment Completed
+                                        </span>
+                                    }
+
+                                    @if (payment == "Processing (Demo)" || payment == "Processing")
+                                    {
+                                        <span class="badge status-pending">
+                                            Payment Processing
+                                        </span>
+                                    }
+
+                                    @if (payment == "Failed")
+                                    {
+                                        <span class="badge status-rejected">
+                                            Payment Failed
+                                        </span>
+                                    }
+
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+                </table>
+
+                <div id="noFilterResults"
+                     class="empty"
+                     style="display:none;">
+                    No transactions match your selected filters.
+                </div>
+            }
+
+        </div>
+
+        <!-- BULK APPROVAL -->
+        @if (canManageApprovals)
+        {
+            <div class="bulk-card">
+
+                <div class="bulk-header">
+                    <div>
+                        <h2>Bulk Transaction Approval</h2>
+                        <div class="muted">
+                            Select transactions. Only eligible records will be processed.
+                        </div>
+                    </div>
+
+                    <div class="bulk-count" id="selectedCount">
+                        0 transactions selected
+                    </div>
+                </div>
+
+                <form id="bulkActionForm" method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div id="selectedTransactionInputs"></div>
+
+                    <div class="bulk-controls">
+
+                        <input type="text"
+                               id="bulkRemarks"
+                               name="remarks"
+                               maxlength="500"
+                               placeholder="Enter mandatory review remarks..." />
+
+                        <button type="button"
+                                class="btn primary"
+                                id="bulkApproveButton"
+                                onclick="submitBulkAction('BulkApprove')">
+                            Accept Selected
+                        </button>
+
+                        <button type="button"
+                                class="btn danger"
+                                id="bulkRejectButton"
+                                onclick="submitBulkAction('BulkReject')">
+                            Reject Selected
+                        </button>
+
+                        <button type="button"
+                                class="btn"
+                                onclick="clearSelection()">
+                            Clear Selection
+                        </button>
+
+                    </div>
+                </form>
+
+                <div class="bulk-note">
+                    <strong>Approval policy:</strong>
+                    Bulk Accept supports Pending and Pending Approval transactions,
+                    non-fraud, non-High-Risk transactions up to ₹10,000.
+                    Bulk Reject supports Pending, Pending Approval and On Hold transactions.
+                    Approved, Rejected and Paid records will be skipped.
+                </div>
+
+            </div>
+        }
+
+        <!-- FOOTER -->
+
+        <div class="footer">
+            FraudGuard Enterprise · Transaction approval monitoring ·
+            @total transaction records · Demo payment simulation only
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT -->
+
+    <script>
+
+        function getRows() {
+            return document.querySelectorAll("#transactionTable tbody tr");
+        }
+
+        function applyTableFilters() {
+
+            const search =
+                document.getElementById("tableSearch").value.toLowerCase();
+
+            const fraud =
+                document.getElementById("fraudFilter").value;
+
+            const approval =
+                document.getElementById("approvalFilter").value;
+
+            const payment =
+                document.getElementById("paymentFilter").value;
+
+            const risk =
+                document.getElementById("riskFilter").value;
+
+            let visibleCount = 0;
+
+            getRows().forEach(row => {
+
+                const rowApproval = row.dataset.approval;
+
+                const approvalMatches =
+                    !approval ||
+                    (approval === "Pending" &&
+                        (rowApproval === "Pending" ||
+                         rowApproval === "Pending Approval")) ||
+                    rowApproval === approval;
+
+                const show =
+                    row.innerText.toLowerCase().includes(search) &&
+                    (!fraud || row.dataset.fraud === fraud) &&
+                    approvalMatches &&
+                    (!payment || row.dataset.payment === payment) &&
+                    (!risk || row.dataset.risk === risk);
+
+                row.style.display = show ? "" : "none";
+
+                if (show) {
+                    visibleCount++;
+                }
+            });
+
+            const noResults =
+                document.getElementById("noFilterResults");
+
+            if (noResults) {
+                noResults.style.display =
+                    visibleCount === 0 ? "block" : "none";
+            }
+
+            updateSelectedCount();
+            updateSelectAllState();
+        }
+
+        function clearTableFilters() {
+
+            document.getElementById("tableSearch").value = "";
+            document.getElementById("fraudFilter").value = "";
+            document.getElementById("approvalFilter").value = "";
+            document.getElementById("paymentFilter").value = "";
+            document.getElementById("riskFilter").value = "";
+
+            applyTableFilters();
+        }
+
+        function getEligibleCheckboxes(visibleOnly = false) {
+
+            return Array.from(
+                document.querySelectorAll(".transaction-select")
+            ).filter(cb => {
+
+                const row = cb.closest("tr");
+
+                return !visibleOnly || row.style.display !== "none";
+            });
+        }
+
+        function updateSelectedCount() {
+
+            const selectedCount =
+                document.getElementById("selectedCount");
+
+            if (!selectedCount) return;
+
+            const selected =
+                document.querySelectorAll(".transaction-select:checked");
+
+            selectedCount.innerText =
+                selected.length + " transaction(s) selected";
+
+            document.getElementById("bulkApproveButton").disabled =
+                selected.length === 0;
+
+            document.getElementById("bulkRejectButton").disabled =
+                selected.length === 0;
+        }
+
+        function updateSelectAllState() {
+
+            const selectAll =
+                document.getElementById("selectAll");
+
+            if (!selectAll) return;
+
+            const visible =
+                getEligibleCheckboxes(true);
+
+            const selected =
+                visible.filter(cb => cb.checked);
+
+            selectAll.checked =
+                visible.length > 0 &&
+                selected.length === visible.length;
+
+            selectAll.indeterminate =
+                selected.length > 0 &&
+                selected.length < visible.length;
+        }
+
+        document.addEventListener("change", function(event) {
+
+            if (event.target.classList.contains("transaction-select")) {
+                updateSelectedCount();
+                updateSelectAllState();
+            }
+        });
+
+        const selectAll =
+            document.getElementById("selectAll");
+
+        if (selectAll) {
+
+            selectAll.addEventListener("change", function() {
+
+                getEligibleCheckboxes(true).forEach(cb => {
+                    cb.checked = selectAll.checked;
+                });
+
+                updateSelectedCount();
+                updateSelectAllState();
+            });
+        }
+
+        function clearSelection() {
+
+            document.querySelectorAll(".transaction-select")
+                .forEach(cb => cb.checked = false);
+
+            if (selectAll) {
+                selectAll.checked = false;
+                selectAll.indeterminate = false;
+            }
+
+            updateSelectedCount();
+        }
+
+        function submitBulkAction(action) {
+
+            const selected = Array.from(
+                document.querySelectorAll(".transaction-select:checked")
+            );
+
+            const remarks =
+                document.getElementById("bulkRemarks").value.trim();
+
+            if (selected.length === 0) {
+                alert("Please select at least one transaction.");
+                return;
+            }
+
+            if (!remarks) {
+                alert("Please enter review remarks.");
+                document.getElementById("bulkRemarks").focus();
+                return;
+            }
+
+            if (action === "BulkApprove") {
+
+                      const blocked = selected.filter(cb => {
+
+            return (
+                cb.dataset.approval !== "Pending" &&
+                cb.dataset.approval !== "Pending Approval"
+            ) ||
+            cb.dataset.fraud === "true" ||
+            cb.dataset.risk.toLowerCase() === "high" ||
+            Number(cb.dataset.amount) > 10000;
+        });
+
+                if (blocked.length > 0) {
+
+                    alert(
+                        blocked.length +
+                        " selected transaction(s) are not eligible for Bulk Accept. " +
+                        "Only Pending, safe, non-High-Risk transactions up to ₹10,000 can be accepted."
+                    );
+
+                    return;
+                }
+            }
+
+            if (action === "BulkReject") {
+
+                const blocked = selected.filter(cb => {
+
+                    return cb.dataset.approval !== "Pending" &&
+                        cb.dataset.approval !== "On Hold";
+                });
+
+                if (blocked.length > 0) {
+
+                    alert(
+                        "Only Pending or On Hold transactions can be rejected. " +
+                        "Please remove other selected records."
+                    );
+
+                    return;
+                }
+            }
+
+            const actionName =
+                action === "BulkApprove" ? "ACCEPT" : "REJECT";
+
+            if (!confirm(
+                "Are you sure you want to " +
+                actionName +
+                " " +
+                selected.length +
+                " selected transaction(s)?"
+            )) {
+                return;
+            }
+
+            const form =
+                document.getElementById("bulkActionForm");
+
+            const container =
+                document.getElementById("selectedTransactionInputs");
+
+            container.innerHTML = "";
+
+            selected.forEach(cb => {
+
+                const input =
+                    document.createElement("input");
+
+                input.type = "hidden";
+                input.name = "selectedIds";
+                input.value = cb.value;
+
+                container.appendChild(input);
+            });
+
+            form.action =
+                "/Transactions/" + action;
+
+            form.submit();
+        }
+
+        document.getElementById("tableSearch")
+            .addEventListener("input", applyTableFilters);
+
+        updateSelectedCount();
+        updateSelectAllState();
+
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,348 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@model FraudDetection.Api.ViewModels.FraudAnalyticsViewModel
+@using System.Text.Json
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>FraudGuard - Analytics</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #090D16;
+            color: #F9F6F0;
+            padding: 30px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+            .header h1 {
+                font-size: 27px;
+            }
+
+            .header p {
+                color: #9CA3AF;
+                margin-top: 8px;
+            }
+
+        .nav a {
+            color: #D4C4B7;
+            text-decoration: none;
+            margin-left: 18px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: #111827;
+            border: 1px solid #1F2937;
+            border-radius: 14px;
+            padding: 23px;
+        }
+
+            .stat-card p {
+                color: #9CA3AF;
+                font-size: 14px;
+                margin-bottom: 15px;
+            }
+
+            .stat-card h2 {
+                font-size: 27px;
+            }
+
+        .charts {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .chart-card {
+            background: #111827;
+            border: 1px solid #1F2937;
+            border-radius: 14px;
+            padding: 24px;
+            min-width: 0;
+        }
+
+            .chart-card h3 {
+                font-size: 17px;
+                margin-bottom: 20px;
+            }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .wide {
+            grid-column: 1 / -1;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 25px;
+            color: #D4C4B7;
+            text-decoration: none;
+        }
+
+        @@media (max-width: 900px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .charts {
+                grid-template-columns: 1fr;
+            }
+
+            .wide {
+                grid-column: auto;
+            }
+        }
+
+        @@media (max-width: 500px) {
+            body {
+                padding: 16px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <div>
+            <h1>Fraud Analytics</h1>
+            <p>Transaction insights and risk monitoring</p>
+        </div>
+
+        <div class="nav">
+            <a href="/Dashboard/Index">Dashboard</a>
+            <a href="/Transactions">Transactions</a>
+        </div>
+    </div>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <p>Total Transactions</p>
+            <h2>@Model.TotalTransactions</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Fraud Transactions</p>
+            <h2>@Model.FraudTransactions</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Safe Transactions</p>
+            <h2>@Model.SafeTransactions</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Fraud Amount</p>
+            <h2>₹@Model.FraudAmount.ToString("N0")</h2>
+        </div>
+
+    </div>
+
+    <div class="charts">
+
+        <div class="chart-card">
+            <h3>Risk Distribution</h3>
+            <div class="chart-container">
+                <canvas id="riskChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>Fraud by Transaction Type</h3>
+            <div class="chart-container">
+                <canvas id="typeChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card wide">
+            <h3>Transaction Trends - Last 7 Days</h3>
+            <div class="chart-container">
+                <canvas id="dailyChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <a href="/Dashboard/Index" class="back-link">
+        ← Back to Dashboard
+    </a>
+
+    <script>
+        const riskLabels =
+            @Html.Raw(JsonSerializer.Serialize(Model.RiskLabels));
+
+        const riskValues =
+            @Html.Raw(JsonSerializer.Serialize(Model.RiskValues));
+
+        const typeLabels =
+            @Html.Raw(JsonSerializer.Serialize(Model.TypeLabels));
+
+        const typeFraud =
+            @Html.Raw(JsonSerializer.Serialize(Model.TypeFraudCounts));
+
+        const typeSafe =
+            @Html.Raw(JsonSerializer.Serialize(Model.TypeSafeCounts));
+
+        const dailyLabels =
+            @Html.Raw(JsonSerializer.Serialize(Model.DailyLabels));
+
+        const dailyFraud =
+            @Html.Raw(JsonSerializer.Serialize(Model.DailyFraudCounts));
+
+        const dailySafe =
+            @Html.Raw(JsonSerializer.Serialize(Model.DailySafeCounts));
+
+        Chart.defaults.color = '#9CA3AF';
+
+        // Risk doughnut chart
+        new Chart(document.getElementById('riskChart'), {
+            type: 'doughnut',
+
+            data: {
+                labels: riskLabels,
+                datasets: [{
+                    data: riskValues,
+                    backgroundColor: [
+                        '#22C55E',
+                        '#F59E0B',
+                        '#EF4444'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+
+        // Transaction type chart
+        new Chart(document.getElementById('typeChart'), {
+            type: 'bar',
+
+            data: {
+                labels: typeLabels,
+
+                datasets: [
+                    {
+                        label: 'Fraud',
+                        data: typeFraud,
+                        backgroundColor: '#EF4444'
+                    },
+                    {
+                        label: 'Safe',
+                        data: typeSafe,
+                        backgroundColor: '#22C55E'
+                    }
+                ]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        grid: {
+                            color: '#1F2937'
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#1F2937'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Last 7 days line chart
+        new Chart(document.getElementById('dailyChart'), {
+            type: 'line',
+
+            data: {
+                labels: dailyLabels,
+
+                datasets: [
+                    {
+                        label: 'Fraud Transactions',
+                        data: dailyFraud,
+                        borderColor: '#EF4444',
+                        backgroundColor: '#EF4444',
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Safe Transactions',
+                        data: dailySafe,
+                        borderColor: '#22C55E',
+                        backgroundColor: '#22C55E',
+                        tension: 0.4
+                    }
+                ]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        grid: {
+                            color: '#1F2937'
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#1F2937'
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>

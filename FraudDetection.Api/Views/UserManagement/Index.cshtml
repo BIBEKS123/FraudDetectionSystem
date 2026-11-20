@@ -1,0 +1,1015 @@
+﻿
+@model FraudDetection.Api.Controllers.UserManagementViewModel
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "User Management";
+
+    bool isAdmin = User.IsInRole("Admin");
+
+    var onlineCount = Model.Users.Count(u => u.IsOnline && u.IsActive);
+    var offlineCount = Model.Users.Count(u => !u.IsOnline || !u.IsActive);
+    var activeCount = Model.Users.Count(u => u.IsActive);
+}
+
+<style>
+    .user-page {
+        color: #E5F3E8;
+    }
+
+    .user-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+    }
+
+        .user-header h1 {
+            color: #4ADE80;
+            font-size: 27px;
+        }
+
+        .user-header p {
+            color: #8CA394;
+            font-size: 13px;
+        }
+
+    .back-btn {
+        display: inline-block;
+        margin-bottom: 20px;
+        color: #4ADE80;
+        text-decoration: none;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 15px;
+        margin-bottom: 22px;
+    }
+
+    .stat-card, .user-card, .monitoring-card {
+        background: #111B14;
+        border: 1px solid #26382B;
+        border-radius: 12px;
+        padding: 20px;
+    }
+
+    .stat-label {
+        color: #8CA394;
+        font-size: 12px;
+        margin-bottom: 10px;
+    }
+
+    .stat-number {
+        color: #4ADE80;
+        font-size: 27px;
+        font-weight: bold;
+    }
+
+    .admin .stat-number {
+        color: #FBBF24;
+    }
+
+    .finance .stat-number {
+        color: #60A5FA;
+    }
+
+    .reviewer .stat-number {
+        color: #C084FC;
+    }
+
+    .user-card {
+        margin-bottom: 20px;
+    }
+
+    .section-title {
+        color: #4ADE80;
+        font-size: 17px;
+        margin: 0 0 18px;
+    }
+
+    .create-grid {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 15px;
+    }
+
+    .field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+        .field label {
+            color: #A7B9AC;
+            font-size: 12px;
+        }
+
+        .field input, .field select, .search-input, .filter-select, .role-select {
+            background: #080D0A;
+            color: #E5F3E8;
+            border: 1px solid #36533C;
+            border-radius: 7px;
+            padding: 11px 13px;
+            outline: none;
+            font-size: 13px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+    .create-btn, .update-btn, .action-btn {
+        border: none;
+        padding: 9px 13px;
+        border-radius: 7px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .create-btn {
+        background: #22C55E;
+        color: #07110A;
+        margin-top: 18px;
+        padding: 12px 18px;
+    }
+
+    .update-btn {
+        background: #22C55E;
+        color: #07110A;
+    }
+
+    .activate-btn {
+        background: #166534;
+        color: #86EFAC;
+    }
+
+    .deactivate-btn {
+        background: #854D0E;
+        color: #FDE68A;
+    }
+
+    .delete-btn {
+        background: #7F1D1D;
+        color: #FCA5A5;
+    }
+
+    .activity-btn {
+        background: #14532D;
+        color: #86EFAC;
+        text-decoration: none;
+    }
+
+    .action-btn:hover, .create-btn:hover, .update-btn:hover {
+        opacity: .8;
+    }
+
+    .form-note {
+        color: #8CA394;
+        font-size: 12px;
+        margin-top: 12px;
+        line-height: 1.6;
+    }
+
+    .filter-form {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+
+    .search-input {
+        flex: 1;
+        min-width: 220px;
+    }
+
+    .filter-select {
+        min-width: 170px;
+        width: auto;
+    }
+
+    .clear-btn {
+        background: #26382B;
+        color: #E5F3E8;
+        border: none;
+        padding: 10px 16px;
+        border-radius: 7px;
+        cursor: pointer;
+    }
+
+    .table-heading {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 15px;
+        gap: 10px;
+    }
+
+        .table-heading h3 {
+            color: #E5F3E8;
+            font-size: 16px;
+        }
+
+    .result-count {
+        color: #8CA394;
+        font-size: 12px;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .user-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1400px;
+    }
+
+        .user-table th {
+            text-align: left;
+            color: #8CA394;
+            font-size: 11px;
+            padding: 15px;
+            border-bottom: 1px solid #26382B;
+            white-space: nowrap;
+        }
+
+        .user-table td {
+            padding: 15px;
+            border-bottom: 1px solid #26382B;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .user-table tr:hover {
+            background: #17231B;
+        }
+
+    .role-badge, .status-badge, .presence-badge {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+    }
+
+    .role-badge {
+        background: #173321;
+        color: #4ADE80;
+    }
+
+        .role-badge.admin {
+            background: #3B2E12;
+            color: #FBBF24;
+        }
+
+        .role-badge.finance {
+            background: #142B45;
+            color: #60A5FA;
+        }
+
+        .role-badge.reviewer {
+            background: #2D1C40;
+            color: #C084FC;
+        }
+
+    .status-active {
+        background: #143321;
+        color: #4ADE80;
+    }
+
+    .status-inactive {
+        background: #351B25;
+        color: #FB7185;
+    }
+
+    .presence-online {
+        background: #143321;
+        color: #4ADE80;
+    }
+
+    .presence-offline {
+        background: #351B25;
+        color: #FB7185;
+    }
+
+    .monitoring-card {
+        margin-bottom: 22px;
+    }
+
+    .monitoring-title {
+        color: #4ADE80;
+        font-size: 17px;
+        margin: 0 0 18px;
+    }
+
+    .monitoring-grid {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 15px;
+    }
+
+    .monitor-box {
+        background: #080D0A;
+        border: 1px solid #26382B;
+        border-radius: 10px;
+        padding: 18px;
+    }
+
+    .monitor-label {
+        color: #8CA394;
+        font-size: 12px;
+        margin-bottom: 8px;
+    }
+
+    .monitor-value {
+        font-size: 24px;
+        font-weight: bold;
+        color: #4ADE80;
+    }
+
+    .offline-color {
+        color: #FB7185 !important;
+    }
+
+    .active-color {
+        color: #60A5FA !important;
+    }
+
+    .alert {
+        padding: 13px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        font-size: 13px;
+    }
+
+    .success {
+        background: #143321;
+        color: #4ADE80;
+        border: 1px solid #285B38;
+    }
+
+    .error {
+        background: #351B25;
+        color: #FB7185;
+        border: 1px solid #6B273C;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 35px !important;
+        color: #8CA394;
+    }
+
+    .action-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        align-items: center;
+    }
+
+        .action-group form {
+            display: inline;
+            margin: 0;
+        }
+
+    .activity-time {
+        color: #A7B9AC;
+        font-size: 12px;
+    }
+
+    .never-text {
+        color: #647568;
+        font-size: 12px;
+    }
+
+    /* Desktop / Mobile switching */
+    .desktop-user-table {
+        display: block;
+    }
+
+    .mobile-user-list {
+        display: none;
+    }
+
+    /* Mobile employee card */
+    .mobile-employee-card {
+        background: #080D0A;
+        border: 1px solid #26382B;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 14px;
+    }
+
+    .mobile-employee-email {
+        color: #E5F3E8;
+        font-size: 14px;
+        font-weight: bold;
+        overflow-wrap: anywhere;
+    }
+
+    .mobile-card-label {
+        color: #8CA394;
+        font-size: 11px;
+    }
+
+    .mobile-card-value {
+        color: #E5F3E8;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+
+    .mobile-card-section {
+        margin-top: 13px;
+    }
+
+    .mobile-role-form {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+        .mobile-role-form select {
+            flex: 1;
+            min-width: 0;
+        }
+
+    .mobile-card-actions {
+        margin-top: 14px;
+    }
+
+    @@media(max-width:1000px) {
+        .stats-grid {
+            grid-template-columns: repeat(2,1fr);
+        }
+    }
+
+    @@media(max-width:768px) {
+        .desktop-user-table {
+            display: none !important;
+        }
+
+        .mobile-user-list {
+            display: block !important;
+        }
+
+        .user-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+            .user-header h1 {
+                font-size: 22px;
+            }
+
+        .stats-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+            gap: 10px;
+        }
+
+        .stat-card {
+            padding: 14px;
+        }
+
+        .stat-number {
+            font-size: 22px;
+        }
+
+        .monitoring-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .create-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .filter-form {
+            flex-direction: column;
+        }
+
+        .search-input, .filter-select {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .user-card, .monitoring-card {
+            padding: 12px;
+        }
+
+        .action-group {
+            gap: 8px;
+        }
+
+        .action-btn, .update-btn {
+            min-height: 40px;
+        }
+
+        .create-btn {
+            width: 100%;
+        }
+
+        .table-heading {
+            flex-direction: column;
+        }
+    }
+
+    @@media(max-width:400px) {
+        .user-page {
+            overflow-x: hidden;
+        }
+
+        .stats-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .monitor-box {
+            padding: 14px;
+        }
+
+        .monitor-value {
+            font-size: 21px;
+        }
+
+        .mobile-employee-card {
+            padding: 12px;
+        }
+    }
+</style>
+
+<div class="user-page">
+
+    <a href="/Dashboard" class="back-btn">← Back to Dashboard</a>
+
+    <div class="user-header">
+        <div>
+            <h1>User & Role Management</h1>
+            <p>Create accounts, assign roles and monitor employee activity.</p>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert success">@TempData["Success"]</div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert error">@TempData["Error"]</div>
+    }
+
+    <!-- EMPLOYEE MONITORING -->
+    <div class="monitoring-card">
+        <h3 class="monitoring-title">Employee Monitoring</h3>
+
+        <div class="monitoring-grid">
+            <div class="monitor-box">
+                <div class="monitor-label">ONLINE EMPLOYEES</div>
+                <div class="monitor-value">@onlineCount</div>
+            </div>
+
+            <div class="monitor-box">
+                <div class="monitor-label">OFFLINE EMPLOYEES</div>
+                <div class="monitor-value offline-color">@offlineCount</div>
+            </div>
+
+            <div class="monitor-box">
+                <div class="monitor-label">ACTIVE ACCOUNTS</div>
+                <div class="monitor-value active-color">@activeCount</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROLE STATISTICS -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">TOTAL USERS</div>
+            <div class="stat-number">@Model.TotalUsers</div>
+        </div>
+
+        <div class="stat-card admin">
+            <div class="stat-label">ADMIN USERS</div>
+            <div class="stat-number">@Model.AdminCount</div>
+        </div>
+
+        <div class="stat-card finance">
+            <div class="stat-label">FINANCE MANAGERS</div>
+            <div class="stat-number">@Model.FinanceManagerCount</div>
+        </div>
+
+        <div class="stat-card reviewer">
+            <div class="stat-label">REVIEWERS</div>
+            <div class="stat-number">@Model.ReviewerCount</div>
+        </div>
+    </div>
+
+    <!-- CREATE USER -->
+    <div class="user-card">
+        <h3 class="section-title">＋ Create New Account</h3>
+
+        <form method="post" action="/UserManagement/CreateUser">
+            @Html.AntiForgeryToken()
+
+            <div class="create-grid">
+                <div class="field">
+                    <label>Email Address</label>
+                    <input type="email" name="email" placeholder="employee@company.com" required />
+                </div>
+
+                <div class="field">
+                    <label>Account Role</label>
+                    <select name="role" required>
+                        <option value="">Select Role</option>
+                        @if (isAdmin)
+                        {
+                            <option value="Admin">Admin</option>
+                        }
+                        <option value="FinanceManager">Finance Manager</option>
+                        <option value="Reviewer">Reviewer</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="create-btn">Create Employee Account</button>
+
+            <p class="form-note">
+                A temporary password will be generated and sent to the employee's email.
+            </p>
+        </form>
+    </div>
+
+    <!-- EMPLOYEE LIST -->
+    <div class="user-card">
+
+        <div class="filter-form">
+            <input type="text" id="userSearch" class="search-input"
+                   placeholder="Search by user email..." />
+
+            <select id="roleFilter" class="filter-select">
+                <option value="All">All Roles</option>
+                <option value="Admin">Admin</option>
+                <option value="FinanceManager">Finance Manager</option>
+                <option value="Reviewer">Reviewer</option>
+            </select>
+
+            <select id="statusFilter" class="filter-select">
+                <option value="All">All Status</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+            </select>
+
+            <button type="button" class="clear-btn" onclick="clearFilters()">Clear</button>
+        </div>
+
+        <div class="table-heading">
+            <h3>Registered Employees</h3>
+            <span class="result-count" id="resultCount">
+                Showing @Model.Users.Count users
+            </span>
+        </div>
+
+        <!-- DESKTOP TABLE -->
+        <div class="desktop-user-table table-wrapper">
+            <table class="user-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Employee Email</th>
+                        <th>Role</th>
+                        <th>Account Status</th>
+                        <th>Presence</th>
+                        <th>Last Login</th>
+                        <th>Last Activity</th>
+                        <th>Change Role</th>
+                        <th>Account Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @{
+                        var count = 0;
+                    }
+
+                    @foreach (var user in Model.Users)
+                    {
+                        count++;
+
+                        var roleClass = user.CurrentRole == "Admin" ? "admin" :
+                        user.CurrentRole == "FinanceManager" ? "finance" : "reviewer";
+
+                        var status = user.IsActive ? "Active" : "Inactive";
+
+                        var isCurrentUser = user.Id == User.FindFirst(
+                        System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+                        var online = user.IsOnline && user.IsActive;
+
+                        <tr class="filter-user-item user-row"
+                            data-email="@user.Email"
+                            data-role="@user.CurrentRole"
+                            data-status="@status">
+
+                            <td class="row-number">@count</td>
+                            <td>@user.Email</td>
+
+                            <td><span class="role-badge @roleClass">@user.CurrentRole</span></td>
+
+                            <td>
+                                @if (user.IsActive)
+                                {
+                                    <span class="status-badge status-active">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-inactive">Inactive</span>
+                                }
+                            </td>
+
+                            <td>
+                                @if (online)
+                                {
+                                    <span class="presence-badge presence-online">● Online</span>
+                                }
+                                else
+                                {
+                                    <span class="presence-badge presence-offline">● Offline</span>
+                                }
+                            </td>
+
+                            <td>
+                                @if (user.LastLoginAt.HasValue)
+                                {
+                                    <span class="activity-time">
+                                        @user.LastLoginAt.Value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="never-text">Never logged in</span>
+                                }
+                            </td>
+
+                            <td>
+                                @if (user.LastActivityAt.HasValue)
+                                {
+                                    <span class="activity-time">
+                                        @user.LastActivityAt.Value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="never-text">No activity</span>
+                                }
+                            </td>
+
+                            <td>
+                                @if (isAdmin)
+                                {
+                                    <form action="/UserManagement/ChangeRole" method="post" style="display:flex;gap:7px;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@user.Id" />
+
+                                        <select name="newRole" class="role-select">
+                                            @foreach (var r in new[] { "Reviewer", "FinanceManager", "Admin" })
+                                            {
+                                                <option value="@r" selected="@(user.CurrentRole == r)">
+                                                    @(r == "FinanceManager" ? "Finance Manager" : r)
+                                                </option>
+                                            }
+                                        </select>
+
+                                        <button type="submit" class="update-btn">Update</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="never-text">Admin only</span>
+                                }
+                            </td>
+
+                            <td>
+                                <div class="action-group">
+                                    @if (isAdmin)
+                                    {
+                                        <a href="@Url.Action("ActivityHistory", "UserManagement", new { userId = user.Id })"
+                                           class="action-btn activity-btn">View Activity</a>
+
+                                        @if (!isCurrentUser)
+                                        {
+                                            @if (user.IsActive)
+                                            {
+                                                <form action="/UserManagement/Deactivate" method="post"
+                                                      onsubmit="return confirm('Deactivate this employee account?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@user.Id" />
+                                                    <button type="submit" class="action-btn deactivate-btn">Deactivate</button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <form action="/UserManagement/Activate" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@user.Id" />
+                                                    <button type="submit" class="action-btn activate-btn">Activate</button>
+                                                </form>
+                                            }
+
+                                            <form action="/UserManagement/DeleteUser" method="post"
+                                                  onsubmit="return confirm('Permanently delete this account?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="userId" value="@user.Id" />
+                                                <button type="submit" class="action-btn delete-btn">Full Delete</button>
+                                            </form>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="never-text">Admin only</span>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+
+                    @if (!Model.Users.Any())
+                    {
+                        <tr>
+                            <td colspan="9" class="empty-state">No users registered.</td>
+                        </tr>
+                    }
+
+                    <tr id="desktopNoResults" style="display:none;">
+                        <td colspan="9" class="empty-state">No users found.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- MOBILE EMPLOYEE CARDS -->
+        <div class="mobile-user-list">
+            @foreach (var user in Model.Users)
+            {
+                var mobileStatus = user.IsActive ? "Active" : "Inactive";
+                var mobileOnline = user.IsOnline && user.IsActive;
+                var mobileIsCurrentUser = user.Id == User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+                <div class="filter-user-item mobile-employee-card"
+                     data-email="@user.Email"
+                     data-role="@user.CurrentRole"
+                     data-status="@mobileStatus">
+
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                        <div class="mobile-employee-email">@user.Email</div>
+
+                        @if (mobileOnline)
+                        {
+                            <span class="presence-badge presence-online">Online</span>
+                        }
+                        else
+                        {
+                            <span class="presence-badge presence-offline">Offline</span>
+                        }
+                    </div>
+
+                    <div class="mobile-card-section">
+                        <span class="role-badge">@user.CurrentRole</span>
+
+                        @if (user.IsActive)
+                        {
+                            <span class="status-badge status-active">Active</span>
+                        }
+                        else
+                        {
+                            <span class="status-badge status-inactive">Inactive</span>
+                        }
+                </div>
+
+                <div class="mobile-card-section">
+                    <div class="mobile-card-label">Last Login</div>
+                    <div class="mobile-card-value">
+                        @(user.LastLoginAt.HasValue
+                                                ? user.LastLoginAt.Value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                                                : "Never logged in")
+                                                                </div>
+                                                            </div>
+
+                <div class="mobile-card-section">
+                    <div class="mobile-card-label">Last Activity</div>
+                    <div class="mobile-card-value">
+                        @(user.LastActivityAt.HasValue
+                                                ? user.LastActivityAt.Value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                                                : "No activity")
+                    </div>
+                </div>
+
+                @if (isAdmin)
+                    {
+                        <!-- MOBILE CHANGE ROLE -->
+                        <form action="/UserManagement/ChangeRole" method="post" class="mobile-role-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="userId" value="@user.Id" />
+
+                            <select name="newRole" class="role-select">
+                                @foreach (var r in new[] { "Reviewer", "FinanceManager", "Admin" })
+                                {
+                                    <option value="@r" selected="@(user.CurrentRole == r)">
+                                        @(r == "FinanceManager" ? "Finance Manager" : r)
+                                    </option>
+                                }
+                            </select>
+
+                            <button type="submit" class="update-btn">Update</button>
+                        </form>
+
+                        <div class="action-group mobile-card-actions">
+                            <a href="@Url.Action("ActivityHistory", "UserManagement", new { userId = user.Id })"
+                               class="action-btn activity-btn">View Activity</a>
+
+                            @if (!mobileIsCurrentUser)
+                            {
+                                @if (user.IsActive)
+                                {
+                                    <form action="/UserManagement/Deactivate" method="post"
+                                          onsubmit="return confirm('Deactivate this employee account?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@user.Id" />
+                                        <button type="submit" class="action-btn deactivate-btn">Deactivate</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form action="/UserManagement/Activate" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@user.Id" />
+                                        <button type="submit" class="action-btn activate-btn">Activate</button>
+                                    </form>
+                                }
+
+                                <form action="/UserManagement/DeleteUser" method="post"
+                                      onsubmit="return confirm('Permanently delete this account?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@user.Id" />
+                                    <button type="submit" class="action-btn delete-btn">Full Delete</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div id="mobileNoResults" class="empty-state" style="display:none;">
+            No users found.
+        </div>
+    </div>
+</div>
+
+<script>
+    const searchInput = document.getElementById("userSearch");
+    const roleFilter = document.getElementById("roleFilter");
+    const statusFilter = document.getElementById("statusFilter");
+    const filterItems = document.querySelectorAll(".filter-user-item");
+    const resultCount = document.getElementById("resultCount");
+    const desktopNoResults = document.getElementById("desktopNoResults");
+    const mobileNoResults = document.getElementById("mobileNoResults");
+
+    function filterUsers() {
+        const search = searchInput.value.toLowerCase().trim();
+        const role = roleFilter.value;
+        const status = statusFilter.value;
+
+        let visibleCount = 0;
+
+        filterItems.forEach(item => {
+            const email = (item.dataset.email || "").toLowerCase();
+
+            const matchesSearch = email.includes(search);
+            const matchesRole = role === "All" || item.dataset.role === role;
+            const matchesStatus = status === "All" || item.dataset.status === status;
+
+            const visible = matchesSearch && matchesRole && matchesStatus;
+
+            item.style.display = visible ? "" : "none";
+
+            if (visible) {
+                visibleCount++;
+            }
+        });
+
+        resultCount.textContent = `Showing ${visibleCount} users`;
+
+        desktopNoResults.style.display = visibleCount === 0 ? "" : "none";
+        mobileNoResults.style.display = visibleCount === 0 ? "" : "none";
+    }
+
+    function clearFilters() {
+        searchInput.value = "";
+        roleFilter.value = "All";
+        statusFilter.value = "All";
+        filterUsers();
+    }
+
+    searchInput.addEventListener("input", filterUsers);
+    roleFilter.addEventListener("change", filterUsers);
+    statusFilter.addEventListener("change", filterUsers);
+</script>

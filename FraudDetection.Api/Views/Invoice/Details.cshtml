@@ -1,0 +1,217 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+
+@model FraudDetection.Api.Models.Invoice
+@using FraudDetection.Api.Models
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Invoice Details";
+    var original = ViewBag.OriginalInvoice as Invoice;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FraudGuard | Invoice Details</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px 16px;
+            background: #080D0A;
+            color: #E8F0EA;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        .panel {
+            background: #111B14;
+            border: 1px solid #26382B;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            margin-top: 0;
+        }
+
+        .muted {
+            color: #91A397;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .field span {
+            display: block;
+            color: #91A397;
+            font-size: 12px;
+            margin-bottom: 7px;
+        }
+
+        .field strong {
+            overflow-wrap: anywhere;
+        }
+
+        .risk {
+            color: #FF9B79;
+        }
+
+        .safe {
+            color: #4ADE80;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 11px 17px;
+            background: #4ADE80;
+            color: #07120A;
+            border-radius: 8px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        @@media(max-width: 600px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <div class="panel">
+            <h1>Invoice Details</h1>
+            <p class="muted">Invoice ID: #@Model.Id</p>
+
+            @if (Model.IsDuplicate)
+            {
+                <h3 class="risk">Duplicate Invoice Detected</h3>
+                <p class="muted">
+                    This invoice matches an earlier invoice from the same vendor.
+                </p>
+            }
+            else
+            {
+                <h3 class="safe">No Duplicate Match Found</h3>
+            }
+        </div>
+
+        <div class="panel">
+            <h3>Submitted Invoice</h3>
+            <div class="grid">
+                <div class="field">
+                    <span>Invoice Number</span>
+                    <strong>@Model.InvoiceNumber</strong>
+                </div>
+                <div class="field">
+                    <span>Vendor</span>
+                    <strong>@(Model.Vendor?.VendorName ?? "Unknown")</strong>
+                </div>
+                <div class="field">
+                    <span>Invoice Date</span>
+                    <strong>@Model.InvoiceDate.ToString("dd MMM yyyy")</strong>
+                </div>
+                <div class="field">
+                    <span>Amount</span>
+                    <strong>₹@Model.Amount.ToString("N2")</strong>
+                </div>
+                <div class="field">
+                    <span>Status</span>
+                    <strong>@Model.Status</strong>
+                </div>
+                <div class="field">
+                    <span>Submitted At</span>
+                    <strong>@Model.CreatedAt.ToString("dd MMM yyyy HH:mm")</strong>
+                </div>
+            </div>
+            <hr style="border-color:#26382B;margin:22px 0;" />
+            <div class="field">
+                <span>Description</span>
+                <strong>@(string.IsNullOrWhiteSpace(Model.Description) ? "No description" : Model.Description)</strong>
+            </div>
+        </div>
+
+        @if (original != null)
+        {
+            <div class="panel">
+                <h3 class="risk">Original Matching Invoice</h3>
+                <div class="grid">
+                    <div class="field">
+                        <span>Original Invoice ID</span>
+                        <strong>#@original.Id</strong>
+                    </div>
+                    <div class="field">
+                        <span>Invoice Number</span>
+                        <strong>@original.InvoiceNumber</strong>
+                    </div>
+                    <div class="field">
+                        <span>Original Amount</span>
+                        <strong>₹@original.Amount.ToString("N2")</strong>
+                    </div>
+                    <div class="field">
+                        <span>Original Invoice Date</span>
+                        <strong>@original.InvoiceDate.ToString("dd MMM yyyy")</strong>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (Model.IsDuplicate && Model.Status == "Duplicate Review")
+        {
+            <div class="panel">
+                <h3>Reviewer Decision</h3>
+                <p class="muted">
+                    Compare both invoices before making a decision.
+                </p>
+
+                <div style="display:flex;gap:12px;flex-wrap:wrap;">
+
+                    <form method="post" action="/Invoice/ReviewDuplicate">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="decision" value="Confirm" />
+
+                        <button type="submit"
+                                style="padding:12px 18px;background:#FF8066;color:#180B08;border:0;border-radius:8px;font-weight:bold;cursor:pointer;">
+                            Confirm Duplicate
+                        </button>
+                    </form>
+
+                    <form method="post" action="/Invoice/ReviewDuplicate">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="decision" value="Clear" />
+
+                        <button type="submit"
+                                style="padding:12px 18px;background:#4ADE80;color:#07120A;border:0;border-radius:8px;font-weight:bold;cursor:pointer;">
+                            Clear – Not Duplicate
+                        </button>
+                    </form>
+
+                </div>
+            </div>
+        }
+
+
+        <a href="/Invoice" class="btn">Back to Invoices</a>
+
+    </div>
+</body>
+</html>

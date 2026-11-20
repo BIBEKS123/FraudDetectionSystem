@@ -1,0 +1,1174 @@
+﻿@{
+    Layout = null;
+    ViewData["Title"] = "FraudGuard Dashboard";
+
+    var total = Convert.ToInt32(ViewBag.TotalTransactions ?? 0);
+    var fraud = Convert.ToInt32(ViewBag.FraudTransactions ?? 0);
+    var safe = Convert.ToInt32(ViewBag.SafeTransactions ?? 0);
+    var highRisk = Convert.ToInt32(ViewBag.HighRiskTransactions ?? 0);
+    var fraudRate = Math.Clamp(Convert.ToDouble(ViewBag.FraudPercentage ?? 0), 0, 100);
+    var totalAmount = Convert.ToDecimal(ViewBag.TotalAmount ?? 0);
+
+    var amountText = totalAmount.ToString("N0",
+        System.Globalization.CultureInfo.GetCultureInfo("en-IN"));
+
+    var fraudWidth = total > 0
+        ? (fraud * 100.0 / total).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+        : "0";
+
+    var safeWidth = total > 0
+        ? (safe * 100.0 / total).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+        : "0";
+
+    var highRiskWidth = total > 0
+        ? Math.Min(100, highRisk * 100.0 / total).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+        : "0";
+
+    var isAdmin = User.IsInRole("Admin");
+    var isFinance = User.IsInRole("FinanceManager");
+    var isReviewer = User.IsInRole("Reviewer");
+
+    var canManageUsers = isAdmin;
+    var canManageVendors = isAdmin;
+    var canManageBankChanges = isAdmin || isFinance;
+    var canManageInvoices = isAdmin || isFinance;
+    var canManagePurchaseOrders = isAdmin;
+    var canCreatePrediction = isAdmin || isReviewer;
+
+    var roleName = isAdmin ? "ADMIN" :
+                   isFinance ? "FINANCE MANAGER" :
+                   isReviewer ? "REVIEWER" : "USER";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FraudGuard | Enterprise Dashboard</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #070B09;
+            --sidebar: #0A100D;
+            --card: #101914;
+            --border: #20372A;
+            --green: #22C55E;
+            --light: #4ADE80;
+            --text: #F0FDF4;
+            --muted: #8CA394;
+            --red: #FB7185;
+            --purple: #A78BFA;
+            --amber: #FBBF24;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: Inter, sans-serif;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        .app {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 245px;
+            min-height: 100vh;
+            background: var(--sidebar);
+            border-right: 1px solid var(--border);
+            padding: 25px 16px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 10px 30px;
+        }
+
+        .brand-icon {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            border-radius: 13px;
+            color: #04130A;
+            background: linear-gradient(135deg, #4ADE80, #16A34A);
+            font-size: 23px;
+            font-weight: 800;
+        }
+
+        .brand-name {
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+            .brand-name span {
+                color: var(--green);
+            }
+
+        .brand-sub {
+            color: #688071;
+            font-size: 9px;
+            letter-spacing: 1.5px;
+            margin-top: 5px;
+        }
+
+        .menu-label {
+            color: #607568;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            padding: 13px 12px 9px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            margin-bottom: 5px;
+            border-radius: 9px;
+            color: var(--muted);
+            font-size: 11px;
+            transition: .2s;
+        }
+
+            .nav-link:hover, .nav-link.active {
+                color: var(--light);
+                background: #14251A;
+            }
+
+            .nav-link.active {
+                border: 1px solid #285B38;
+                box-shadow: inset 3px 0 var(--green);
+            }
+
+        .nav-icon {
+            width: 20px;
+            text-align: center;
+            font-size: 15px;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 15px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+            .sidebar-footer strong {
+                font-size: 11px;
+                color: var(--light);
+            }
+
+            .sidebar-footer p {
+                color: var(--muted);
+                font-size: 10px;
+                line-height: 1.7;
+                margin-top: 7px;
+            }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 28px 32px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+        }
+
+        .breadcrumb {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+            .breadcrumb span {
+                color: var(--light);
+            }
+
+        .top-right {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--light);
+            background: #102619;
+            border: 1px solid #245A35;
+            padding: 9px 13px;
+            border-radius: 30px;
+            font-size: 9px;
+            font-weight: 800;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            background: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--green);
+        }
+
+        .user-info {
+            text-align: right;
+        }
+
+            .user-info strong {
+                font-size: 11px;
+                color: var(--light);
+            }
+
+            .user-info small {
+                display: block;
+                font-size: 9px;
+                color: var(--muted);
+                margin-top: 4px;
+            }
+
+        .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, #166534, #22C55E);
+            color: #04130A;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .hero {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            padding: 29px;
+            margin-bottom: 26px;
+            border: 1px solid #285238;
+            border-radius: 16px;
+            background: radial-gradient(ellipse at 90% 10%, #22C55E20, transparent 45%), linear-gradient(120deg, #12251A, #101914);
+        }
+
+        .eyebrow {
+            color: var(--light);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+        }
+
+        .hero h1 {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .hero p {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 10px;
+            line-height: 1.8;
+            max-width: 530px;
+        }
+
+        .primary-btn, .payment-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 13px 18px;
+            border-radius: 9px;
+            color: #04130A;
+            background: linear-gradient(135deg, #4ADE80, #16A34A);
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+            transition: .2s;
+        }
+
+            .primary-btn:hover, .payment-link:hover {
+                transform: translateY(-2px);
+                filter: brightness(1.1);
+            }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+            .section-heading h2 {
+                font-size: 13px;
+                font-weight: 700;
+            }
+
+            .section-heading span {
+                color: var(--muted);
+                font-size: 10px;
+            }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 19px;
+            transition: .2s;
+        }
+
+            .stat-card:hover {
+                border-color: #398653;
+                transform: translateY(-3px);
+            }
+
+        .stat-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-label {
+            color: var(--muted);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .5px;
+        }
+
+        .stat-icon {
+            width: 34px;
+            height: 34px;
+            display: grid;
+            place-items: center;
+            border-radius: 9px;
+            font-size: 15px;
+        }
+
+        .blue {
+            background: #102A24;
+            color: #5EEAD4;
+        }
+
+        .red {
+            background: #351B25;
+            color: var(--red);
+        }
+
+        .green {
+            background: #123522;
+            color: var(--light);
+        }
+
+        .purple {
+            background: #29213E;
+            color: var(--purple);
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 800;
+            margin-top: 17px;
+        }
+
+        .stat-note {
+            color: #718678;
+            font-size: 10px;
+            margin-top: 7px;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1.1fr .9fr;
+            gap: 16px;
+            margin-bottom: 17px;
+        }
+
+        .panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px;
+            min-width: 0;
+        }
+
+        .panel-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+            .panel-heading h3 {
+                font-size: 12px;
+                font-weight: 800;
+            }
+
+            .panel-heading span {
+                color: var(--muted);
+                font-size: 9px;
+            }
+
+        .risk-overview {
+            display: grid;
+            grid-template-columns: .85fr 1.15fr;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .risk-main {
+            padding: 20px;
+            border: 1px solid #285238;
+            border-radius: 12px;
+            background: radial-gradient(circle at top right, #22C55E20, transparent 65%), #0B1510;
+        }
+
+        .risk-main-label {
+            color: var(--muted);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .risk-main-value {
+            font-size: 38px;
+            font-weight: 800;
+            margin-top: 13px;
+            color: var(--light);
+        }
+
+        .risk-main-note {
+            color: var(--muted);
+            font-size: 9px;
+            line-height: 1.7;
+            margin-top: 8px;
+        }
+
+        .risk-indicator {
+            display: inline-block;
+            color: var(--light);
+            background: #10291A;
+            border: 1px solid #285B38;
+            border-radius: 25px;
+            padding: 8px 10px;
+            margin-top: 14px;
+            font-size: 8px;
+            font-weight: 800;
+        }
+
+        .risk-metrics {
+            display: flex;
+            flex-direction: column;
+            gap: 21px;
+        }
+
+        .risk-metric-top {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 9px;
+            gap: 10px;
+        }
+
+        .risk-metric-name {
+            color: #D1E3D7;
+            font-size: 10px;
+        }
+
+        .risk-metric-value {
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .risk-bar {
+            height: 7px;
+            background: #26382D;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .risk-bar-fill {
+            height: 100%;
+            border-radius: 20px;
+        }
+
+        .risk-bottom {
+            display: flex;
+            justify-content: space-between;
+            padding-top: 16px;
+            margin-top: 20px;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+            .risk-bottom strong {
+                color: var(--light);
+                font-size: 13px;
+            }
+
+        .rule {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 13px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+            .rule:last-child {
+                border: 0;
+            }
+
+        .rule-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            background: #142A1C;
+            color: var(--light);
+            flex-shrink: 0;
+        }
+
+        .rule-info {
+            flex: 1;
+        }
+
+            .rule-info strong {
+                font-size: 10px;
+                display: block;
+            }
+
+            .rule-info small {
+                font-size: 9px;
+                color: var(--muted);
+                display: block;
+                margin-top: 4px;
+            }
+
+        .rule-score {
+            color: var(--light);
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .payment-panel {
+            margin-bottom: 18px;
+            border: 1px solid #315A3C;
+            background: radial-gradient(ellipse at 90% 0%, #22C55E12, transparent 48%), #101914;
+        }
+
+        .payment-intro {
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.8;
+            margin-top: -10px;
+            margin-bottom: 19px;
+        }
+
+        .payment-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 13px;
+        }
+
+        .payment-item {
+            padding: 17px;
+            border-radius: 11px;
+            border: 1px solid var(--border);
+            background: #0B1510;
+        }
+
+            .payment-item .item-icon {
+                font-size: 19px;
+                margin-bottom: 12px;
+            }
+
+            .payment-item strong {
+                display: block;
+                font-size: 11px;
+                margin-bottom: 7px;
+            }
+
+            .payment-item p {
+                color: var(--muted);
+                font-size: 9px;
+                line-height: 1.7;
+            }
+
+        .payment-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            flex-wrap: wrap;
+            border-top: 1px solid var(--border);
+            margin-top: 18px;
+            padding-top: 17px;
+        }
+
+        .setup-status {
+            color: var(--amber);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .5px;
+        }
+
+        .lower-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .volume-value {
+            font-size: 27px;
+            font-weight: 800;
+            margin: 14px 0 8px;
+            color: var(--light);
+        }
+
+        .muted-text {
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .progress {
+            height: 6px;
+            background: #26382D;
+            border-radius: 20px;
+            margin-top: 18px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #15803D, #4ADE80);
+        }
+
+        .system-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 10px;
+        }
+
+            .system-row:last-child {
+                border: 0;
+            }
+
+            .system-row span:first-child {
+                color: var(--muted);
+            }
+
+        .system-value {
+            color: #D1E3D7;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .online {
+            color: var(--light);
+        }
+
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            border-top: 1px solid var(--border);
+            padding-top: 17px;
+            margin-top: 25px;
+            color: #718678;
+            font-size: 9px;
+        }
+
+        @@media(max-width: 1100px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .risk-overview {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media(max-width: 850px) {
+            .sidebar {
+                width: 205px;
+            }
+
+            .main {
+                padding: 22px 18px;
+            }
+
+            .content-grid, .lower-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media(max-width: 600px) {
+            .sidebar {
+                display: none;
+            }
+
+            .main {
+                padding: 17px 13px;
+            }
+
+            .hero {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 22px;
+            }
+
+                .hero h1 {
+                    font-size: 23px;
+                }
+
+            .stats {
+                gap: 9px;
+            }
+
+            .stat-card {
+                padding: 13px;
+            }
+
+            .stat-value {
+                font-size: 23px;
+            }
+
+            .payment-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .topbar {
+                margin-bottom: 22px;
+            }
+
+            .footer {
+                flex-direction: column;
+            }
+
+            .panel {
+                padding: 17px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">F</div>
+                <div>
+                    <div class="brand-name">Fraud<span>Guard</span></div>
+                    <div class="brand-sub">FINTECH SECURITY</div>
+                </div>
+            </div>
+
+            <div class="menu-label">WORKSPACE</div>
+
+            <a href="/Dashboard/Index" class="nav-link active">
+                <span class="nav-icon">◈</span> Dashboard
+            </a>
+
+            @if (canManageUsers)
+            {
+                <a href="/UserManagement/Index" class="nav-link">
+                    <span class="nav-icon">♙</span> User Management
+                </a>
+            }
+
+            <a href="/PredictionHistory/Index" class="nav-link">
+                <span class="nav-icon">◷</span> Prediction History
+            </a>
+
+            <a href="/Transactions" class="nav-link">
+                <span class="nav-icon">▤</span> Transaction Management
+            </a>
+
+            <a href="/FraudAlerts" class="nav-link">
+                <span class="nav-icon">⚠</span> Fraud Alerts
+            </a>
+
+            <div class="menu-label">FRAUD PREVENTION</div>
+
+            @if (canManageVendors)
+            {
+                <a href="/VendorManagement/Index" class="nav-link">
+                    <span class="nav-icon">▣</span> Vendor Management
+                </a>
+            }
+
+            @if (canManageBankChanges)
+            {
+                <a href="/VendorBankChange/Index" class="nav-link">
+                    <span class="nav-icon">⌁</span> Bank Change Requests
+                </a>
+            }
+
+            @if (canManageInvoices)
+            {
+                <a href="/Invoice" class="nav-link">
+                    <span class="nav-icon">▤</span> Invoice Management
+                </a>
+            }
+
+            @if (canManagePurchaseOrders)
+            {
+                <a href="/PurchaseOrder" class="nav-link">
+                    <span class="nav-icon">▧</span> Purchase Orders
+                </a>
+            }
+
+            @if (isAdmin)
+            {
+                <a href="/AuditLog" class="nav-link">
+                    <span class="nav-icon">◷</span> Audit Logs
+                </a>
+            }
+
+            <div class="menu-label">DEVELOPMENT</div>
+
+            <a href="/swagger/index.html" target="_blank" class="nav-link">
+                <span class="nav-icon">⌘</span> API Explorer
+            </a>
+
+            <div class="sidebar-footer">
+                <strong>FraudGuard Intelligence</strong>
+                <p>Financial fraud monitoring and vendor payment risk management platform.</p>
+            </div>
+        </aside>
+
+        <main class="main">
+
+            <div class="topbar">
+                <div class="breadcrumb">Workspace / <span>Overview</span></div>
+
+                <div class="top-right">
+                    <div class="status">
+                        <span class="status-dot"></span>
+                        SYSTEM ONLINE
+                    </div>
+
+                    <div class="user-info">
+                        <strong>@User.Identity?.Name</strong>
+                        <small>@roleName</small>
+                    </div>
+
+                    <div class="avatar">FG</div>
+                </div>
+            </div>
+
+            <section class="hero">
+                <div>
+                    <div class="eyebrow">FINANCIAL SECURITY / INTELLIGENCE</div>
+                    <h1>Enterprise Security Overview</h1>
+                    <p>
+                        Monitor transaction activity, manage vendor records,
+                        screen invoices and identify potentially suspicious financial activity.
+                    </p>
+                </div>
+
+                @if (canCreatePrediction)
+                {
+                    <a href="/Prediction/Index" class="primary-btn">
+                        + New Prediction <span>→</span>
+                    </a>
+                }
+            </section>
+
+            <div class="section-heading">
+                <h2>Platform Overview</h2>
+                <span>Transaction database statistics</span>
+            </div>
+
+            <section class="stats">
+                <div class="stat-card">
+                    <div class="stat-head">
+                        <span class="stat-label">TOTAL TRANSACTIONS</span>
+                        <div class="stat-icon blue">▤</div>
+                    </div>
+                    <div class="stat-value">@total</div>
+                    <div class="stat-note">All recorded transactions</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-head">
+                        <span class="stat-label">FRAUD DETECTED</span>
+                        <div class="stat-icon red">⚠</div>
+                    </div>
+                    <div class="stat-value" style="color:var(--red)">@fraud</div>
+                    <div class="stat-note">Transactions flagged as fraud</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-head">
+                        <span class="stat-label">SAFE TRANSACTIONS</span>
+                        <div class="stat-icon green">✓</div>
+                    </div>
+                    <div class="stat-value" style="color:var(--light)">@safe</div>
+                    <div class="stat-note">Transactions not flagged as fraud</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-head">
+                        <span class="stat-label">HIGH RISK</span>
+                        <div class="stat-icon purple">⌁</div>
+                    </div>
+                    <div class="stat-value" style="color:var(--purple)">@highRisk</div>
+                    <div class="stat-note">High-risk transactions</div>
+                </div>
+            </section>
+
+            <section class="content-grid">
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Transaction Risk Intelligence</h3>
+                            <span style="display:block;margin-top:6px">Fraud monitoring overview</span>
+                        </div>
+                        <span>ALL TIME</span>
+                    </div>
+
+                    <div class="risk-overview">
+                        <div class="risk-main">
+                            <div class="risk-main-label">FRAUD DETECTION RATE</div>
+                            <div class="risk-main-value">@fraudRate.ToString("0.#")%</div>
+                            <div class="risk-main-note">
+                                Percentage of recorded transactions flagged as fraud.
+                            </div>
+                            <div class="risk-indicator">● FRAUD MONITORING</div>
+                        </div>
+
+                        <div class="risk-metrics">
+                            <div>
+                                <div class="risk-metric-top">
+                                    <div class="risk-metric-name">● Fraud Transactions</div>
+                                    <div class="risk-metric-value" style="color:#FB7185">@fraud</div>
+                                </div>
+                                <div class="risk-bar">
+                                    <div class="risk-bar-fill" style="width:@(fraudWidth)%;background:linear-gradient(90deg,#E11D48,#FB7185)"></div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="risk-metric-top">
+                                    <div class="risk-metric-name">● Safe Transactions</div>
+                                    <div class="risk-metric-value" style="color:#4ADE80">@safe</div>
+                                </div>
+                                <div class="risk-bar">
+                                    <div class="risk-bar-fill" style="width:@(safeWidth)%;background:linear-gradient(90deg,#15803D,#4ADE80)"></div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="risk-metric-top">
+                                    <div class="risk-metric-name">● High Risk Transactions</div>
+                                    <div class="risk-metric-value" style="color:#A78BFA">@highRisk</div>
+                                </div>
+                                <div class="risk-bar">
+                                    <div class="risk-bar-fill" style="width:@(highRiskWidth)%;background:linear-gradient(90deg,#7C3AED,#A78BFA)"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="risk-bottom">
+                        <span>Total transactions analyzed</span>
+                        <strong>@total</strong>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <h3>Detection Intelligence</h3>
+                        <span>Rule Engine</span>
+                    </div>
+
+                    <div class="rule">
+                        <div class="rule-icon">₹</div>
+                        <div class="rule-info">
+                            <strong>High Transaction Amount</strong>
+                            <small>Amount ≥ ₹50,000</small>
+                        </div>
+                        <div class="rule-score">+40</div>
+                    </div>
+
+                    <div class="rule">
+                        <div class="rule-icon">⌁</div>
+                        <div class="rule-info">
+                            <strong>Unknown Device</strong>
+                            <small>Unrecognized device type</small>
+                        </div>
+                        <div class="rule-score">+30</div>
+                    </div>
+
+                    <div class="rule">
+                        <div class="rule-icon">◎</div>
+                        <div class="rule-info">
+                            <strong>Unknown Location</strong>
+                            <small>Unrecognized transaction location</small>
+                        </div>
+                        <div class="rule-score">+20</div>
+                    </div>
+
+                    <div class="rule">
+                        <div class="rule-icon">⚡</div>
+                        <div class="rule-info">
+                            <strong>Fraud Threshold</strong>
+                            <small>Rule score ≥ 60</small>
+                        </div>
+                        <div class="rule-score">60 PTS</div>
+                    </div>
+                </div>
+
+            </section>
+
+            <section class="panel payment-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Smart Payment Risk &amp; Approval</h3>
+                        <span style="display:block;margin-top:6px">
+                            Vendor payment protection workflow
+                        </span>
+                    </div>
+                    <span>PAYMENT MODULE</span>
+                </div>
+
+                <p class="payment-intro">
+                    Review invoice risk and vendor bank-change requests before a payment decision.
+                    Authorized users can access the relevant review modules.
+                </p>
+
+                <div class="payment-grid">
+                    <div class="payment-item">
+                        <div class="item-icon">◈</div>
+                        <strong>Invoice Risk Screening</strong>
+                        <p>Review submitted invoices and identify records requiring investigation.</p>
+                    </div>
+
+                    <div class="payment-item">
+                        <div class="item-icon">⌁</div>
+                        <strong>Vendor Bank Protection</strong>
+                        <p>Review vendor bank-account change requests before accepting updates.</p>
+                    </div>
+
+                    <div class="payment-item">
+                        <div class="item-icon">✓</div>
+                        <strong>Payment Decision Workflow</strong>
+                        <p>Authorized approval and risk-based payment review workflow.</p>
+                    </div>
+                </div>
+
+                <div class="payment-actions">
+                    <span class="setup-status">● ROLE: @roleName</span>
+
+                    @if (canManageInvoices)
+                    {
+                        <a href="/Invoice" class="payment-link">Open Invoice Review →</a>
+                    }
+                    else
+                    {
+                        <span class="muted-text">Invoice review access restricted</span>
+                    }
+                </div>
+            </section>
+
+            <section class="lower-grid">
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <h3>Transaction Volume</h3>
+                        <span>Database Summary</span>
+                    </div>
+
+                    <div class="muted-text">TOTAL PROCESSED AMOUNT</div>
+                    <div class="volume-value">₹@amountText</div>
+                    <div class="muted-text">Combined value of recorded transactions</div>
+
+                    <div class="progress">
+                        <div class="progress-fill"></div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <h3>Platform Information</h3>
+                        <span>Environment</span>
+                    </div>
+
+                    <div class="system-row">
+                        <span>Application</span>
+                        <span class="system-value">FraudGuard</span>
+                    </div>
+                    <div class="system-row">
+                        <span>Framework</span>
+                        <span class="system-value">ASP.NET Core 8</span>
+                    </div>
+                    <div class="system-row">
+                        <span>Database</span>
+                        <span class="system-value">SQL Server</span>
+                    </div>
+                    <div class="system-row">
+                        <span>ML Engine</span>
+                        <span class="system-value">ML.NET</span>
+                    </div>
+                    <div class="system-row">
+                        <span>Logged-in Role</span>
+                        <span class="system-value">@roleName</span>
+                    </div>
+                    <div class="system-row">
+                        <span>Application Status</span>
+                        <span class="system-value online">● Running</span>
+                    </div>
+                </div>
+
+            </section>
+
+            <footer class="footer">
+                <span>© 2026 FraudGuard · FinTech Security Platform</span>
+                <span>ASP.NET Core 8 · EF Core · SQL Server · ML.NET</span>
+            </footer>
+
+        </main>
+    </div>
+</body>
+</html>

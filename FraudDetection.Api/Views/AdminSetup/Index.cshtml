@@ -1,0 +1,83 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Create First Admin";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Create First Admin</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #080D0A;
+            color: #E5F3E8;
+            font-family: Arial, sans-serif;
+        }
+
+        .panel {
+            width: 360px;
+            padding: 30px;
+            background: #111B14;
+            border: 1px solid #26382B;
+            border-radius: 14px;
+        }
+
+        h2 {
+            color: #4ADE80;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin: 9px 0 17px;
+            background: #080D0A;
+            color: white;
+            border: 1px solid #405447;
+            border-radius: 7px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            background: #4ADE80;
+            color: #080D0A;
+            border: 0;
+            border-radius: 7px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="panel">
+        <h2>Create First Admin</h2>
+
+        <form action="/AdminSetup/CreateAdmin" method="post">
+            @Html.AntiForgeryToken()
+
+            <label>Email</label>
+            <input type="email" name="email" required />
+
+            <label>Password</label>
+            <input type="password" name="password" required />
+
+            <label>Setup Secret Key</label>
+            <input type="password" name="setupKey" required />
+
+            <button type="submit">Create Admin Account</button>
+        </form>
+    </div>
+</body>
+</html>

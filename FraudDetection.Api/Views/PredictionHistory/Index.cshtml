@@ -1,0 +1,143 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+    
+@model List<FraudDetection.Api.Models.Transaction>
+
+
+    ViewData["Title"] = "Prediction History";
+
+
+<style>
+    body {
+        background: #090D16;
+        color: #F8FAFC;
+    }
+
+    .history-container {
+        padding: 30px;
+    }
+
+    .history-title {
+        color: #F8FAFC;
+        font-size: 28px;
+        font-weight: 700;
+    }
+
+    .history-subtitle {
+        color: #94A3B8;
+        margin-bottom: 25px;
+    }
+
+    .history-card {
+        background: #111827;
+        border: 1px solid #1F2937;
+        border-radius: 14px;
+        padding: 20px;
+        overflow-x: auto;
+    }
+
+    .table {
+        color: #E5E7EB;
+        min-width: 850px;
+    }
+
+    .table thead th {
+        color: #94A3B8;
+        border-bottom: 1px solid #374151;
+        padding: 15px;
+    }
+
+    .table td {
+        padding: 15px;
+        border-color: #1F2937;
+        vertical-align: middle;
+    }
+
+    .safe {
+        color: #34D399;
+        background: #064E3B;
+        padding: 6px 12px;
+        border-radius: 20px;
+    }
+
+    .fraud {
+        color: #FCA5A5;
+        background: #7F1D1D;
+        padding: 6px 12px;
+        border-radius: 20px;
+    }
+
+    .empty-message {
+        color: #94A3B8;
+        text-align: center;
+        padding: 35px;
+    }
+</style>
+
+<div class="history-container">
+
+    <h2 class="history-title">Fraud Prediction History</h2>
+
+    <p class="history-subtitle">
+        Review previously analyzed transactions and their risk status.
+    </p>
+
+    <div class="history-card">
+
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Transaction ID</th>
+                    <th>Amount</th>
+                    <th>Type</th>
+                    <th>Location</th>
+                    <th>Device</th>
+                    <th>Risk Score</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.TransactionNumber</td>
+                            <td>₹@item.Amount.ToString("N2")</td>
+                            <td>@item.TransactionType</td>
+                            <td>@item.Location</td>
+                            <td>@item.DeviceType</td>
+                            <td>@item.RiskScore</td>
+                            <td>
+                                @if (item.IsFraud)
+                                {
+                                    <span class="fraud">Fraud</span>
+                                }
+                                else
+                                {
+                                    <span class="safe">Safe</span>
+                                }
+                            </td>
+                            <td>@item.TransactionDate.ToString("dd MMM yyyy")</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="8" class="empty-message">
+                            No prediction history found.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+    </div>
+</div>
+
+}

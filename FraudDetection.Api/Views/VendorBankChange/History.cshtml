@@ -1,0 +1,203 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+
+@model IEnumerable<FraudDetection.Api.Models.VendorBankChangeRequest>
+
+@{
+    Layout = null;
+    var history = Model?.ToList() ?? new List<FraudDetection.Api.Models.VendorBankChangeRequest>();
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audit History | FraudGuard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #080D0A;
+            color: #E5F0E8;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+        }
+
+        .subtitle {
+            color: #91A397;
+            font-size: 13px;
+        }
+
+        a {
+            color: #4ADE80;
+            text-decoration: none;
+            border: 1px solid #294333;
+            padding: 11px 16px;
+            border-radius: 8px;
+        }
+
+        .panel {
+            background: #111B14;
+            border: 1px solid #294333;
+            border-radius: 14px;
+            padding: 22px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 1100px;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            color: #91A397;
+            font-size: 12px;
+            padding: 14px;
+            border-bottom: 1px solid #294333;
+        }
+
+        td {
+            padding: 15px 14px;
+            font-size: 13px;
+            border-bottom: 1px solid #243229;
+        }
+
+        .muted {
+            color: #91A397;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .status {
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .approved {
+            background: #123522;
+            color: #4ADE80;
+        }
+
+        .rejected {
+            background: #3B1919;
+            color: #F87171;
+        }
+
+        .empty {
+            text-align: center;
+            color: #91A397;
+            padding: 40px;
+        }
+
+        @@media(max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <div class="header">
+            <div>
+                <h1>Audit History</h1>
+                <p class="subtitle">Completed vendor bank change records</p>
+            </div>
+
+            <a href="/VendorBankChange">← Back to Requests</a>
+        </div>
+
+        <div class="panel">
+            <table>
+                <thead>
+                    <tr>
+                        <th>VENDOR</th>
+                        <th>OLD ACCOUNT</th>
+                        <th>NEW ACCOUNT</th>
+                        <th>STATUS</th>
+                        <th>REQUESTED DATE</th>
+                        <th>REVIEWED DATE</th>
+                        <th>REVIEWER</th>
+                        <th>REMARKS</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (history.Any())
+                    {
+                        foreach (var item in history)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@(item.Vendor?.VendorName ?? "Unknown")</strong>
+                                    <div class="muted">@(item.Vendor?.VendorCode ?? "-")</div>
+                                </td>
+
+                                <td>****@item.OldAccountLast4</td>
+
+                                <td>
+                                    @item.NewAccountHolderName
+                                    <div class="muted">****@item.NewAccountLast4</div>
+                                </td>
+
+                                <td>
+                                    <span class="status @(item.Status == "Approved" ? "approved" : "rejected")">
+                                        @item.Status
+                                    </span>
+                                </td>
+
+                                <td>@item.RequestedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+
+                                <td>@item.ReviewedAt?.ToLocalTime().ToString("dd MMM yyyy")</td>
+
+                                <td>@(item.ReviewedBy ?? "-")</td>
+
+                                <td>@(item.ReviewRemarks ?? "-")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="empty">
+                                No completed bank change records found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</body>
+</html>

@@ -1,0 +1,225 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@model IEnumerable<FraudDetection.Api.Models.AuditLog>
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Employee Activity History";
+
+    var logs = Model?.ToList() ?? new List<FraudDetection.Api.Models.AuditLog>();
+    var employeeEmail = ViewBag.EmployeeEmail?.ToString() ?? "Employee";
+}
+
+<style>
+    .activity-page {
+        color: #E5F3E8;
+    }
+
+    .activity-header {
+        margin-bottom: 25px;
+    }
+
+        .activity-header h1 {
+            color: #4ADE80;
+            font-size: 27px;
+            margin-bottom: 8px;
+        }
+
+        .activity-header p {
+            color: #8CA394;
+        }
+
+    .activity-card {
+        background: #111B14;
+        border: 1px solid #26382B;
+        border-radius: 12px;
+        padding: 22px;
+        margin-bottom: 20px;
+    }
+
+    .activity-summary {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+        .activity-summary h3 {
+            margin: 0;
+            color: #E5F3E8;
+        }
+
+    .activity-count {
+        background: #1D3023;
+        color: #4ADE80;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-weight: bold;
+    }
+
+    .activity-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .activity-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 700px;
+    }
+
+        .activity-table th {
+            text-align: left;
+            padding: 14px;
+            color: #8CA394;
+            background: #17231B;
+            border-bottom: 1px solid #26382B;
+            font-size: 12px;
+        }
+
+        .activity-table td {
+            padding: 14px;
+            border-bottom: 1px solid #26382B;
+            font-size: 13px;
+            color: #C5D6C9;
+        }
+
+        .activity-table tr:hover {
+            background: #17231B;
+        }
+
+    .activity-status {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+    }
+
+    .success {
+        background: #163B25;
+        color: #4ADE80;
+    }
+
+    .failed {
+        background: #3B1B1B;
+        color: #F87171;
+    }
+
+    .neutral {
+        background: #26382B;
+        color: #C5D6C9;
+    }
+
+    .back-btn {
+        display: inline-block;
+        text-decoration: none;
+        color: #4ADE80;
+        background: #1D3023;
+        padding: 10px 16px;
+        border-radius: 7px;
+        margin-bottom: 20px;
+    }
+
+    .empty-activity {
+        text-align: center;
+        padding: 45px 15px;
+        color: #8CA394;
+    }
+
+    @@media(max-width:700px) {
+        .activity-header h1 {
+            font-size: 22px;
+        }
+
+        .activity-card {
+            padding: 15px;
+        }
+    }
+</style>
+
+<div class="activity-page">
+
+    <a href="/UserManagement" class="back-btn">
+        ← Back to User Management
+    </a>
+
+    <div class="activity-header">
+        <h1>Employee Activity History</h1>
+        <p>Audit and monitor employee activities within FraudGuard Enterprise.</p>
+    </div>
+
+    <div class="activity-card">
+        <div class="activity-summary">
+            <div>
+                <h3>Employee Details</h3>
+                <p style="color:#8CA394;margin-top:8px;">
+                    @employeeEmail
+                </p>
+            </div>
+
+            <div class="activity-count">
+                @logs.Count Records
+            </div>
+        </div>
+    </div>
+
+    <div class="activity-card">
+
+        @if (logs.Any())
+        {
+            <div class="activity-table-wrapper">
+                <table class="activity-table">
+                    <thead>
+                        <tr>
+                            <th>Action</th>
+                            <th>Module</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                            <th>Date & Time</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var log in logs)
+                        {
+                            var status = log.Status ?? "";
+                            var statusClass =
+                            status.Equals("Success", StringComparison.OrdinalIgnoreCase)
+                            ? "success"
+                            : status.Equals("Failed", StringComparison.OrdinalIgnoreCase)
+                            ? "failed"
+                            : "neutral";
+
+                            <tr>
+                                <td>@log.Action</td>
+                                <td>@log.Module</td>
+                                <td>@log.Description</td>
+
+                                <td>
+                                    <span class="activity-status @statusClass">
+                                        @(string.IsNullOrEmpty(status) ? "Recorded" : status)
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @log.CreatedAt.ToLocalTime().ToString("dd MMM yyyy hh:mm tt")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-activity">
+                <h3>No Activity Records Found</h3>
+                <p>Activity records for this employee will appear here.</p>
+            </div>
+        }
+
+    </div>
+
+</div>

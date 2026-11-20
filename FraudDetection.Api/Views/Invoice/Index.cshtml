@@ -1,0 +1,240 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+
+@model IEnumerable<FraudDetection.Api.Models.Invoice>
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Invoice Management";
+
+    var invoices = Model?.ToList() ?? new List<FraudDetection.Api.Models.Invoice>();
+    var total = invoices.Count;
+    var duplicates = invoices.Count(i => i.IsDuplicate);
+    var normal = total - duplicates;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FraudGuard | Invoice Management</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #080D0A;
+            color: #E8F0EA;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: auto;
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 28px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 30px;
+        }
+
+        .muted {
+            color: #91A397;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 18px;
+            border-radius: 9px;
+            background: #4ADE80;
+            color: #07120A;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 25px;
+        }
+
+        .stat, .panel {
+            background: #111B14;
+            border: 1px solid #26382B;
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+            .stat span {
+                color: #91A397;
+                font-size: 13px;
+            }
+
+            .stat h2 {
+                margin: 10px 0 0;
+                font-size: 28px;
+            }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th, td {
+            padding: 15px 12px;
+            text-align: left;
+            border-bottom: 1px solid #26382B;
+            font-size: 13px;
+        }
+
+        th {
+            color: #91A397;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .safe {
+            background: #153B26;
+            color: #4ADE80;
+        }
+
+        .risk {
+            background: #48251D;
+            color: #FF9B79;
+        }
+
+        .empty {
+            padding: 35px;
+            text-align: center;
+            color: #91A397;
+        }
+
+        @@media(max-width: 650px) {
+            body {
+                padding: 16px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <div class="top">
+            <div>
+                <h1>Invoice Management</h1>
+                <div class="muted">Monitor invoices and detect duplicate submissions.</div>
+            </div>
+            <a class="btn" href="/Invoice/Create">+ Add Invoice</a>
+        </div>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="panel" style="margin-bottom:20px;color:#4ADE80;">
+                @TempData["Success"]
+            </div>
+        }
+
+        <div class="stats">
+            <div class="stat">
+                <span>Total Invoices</span>
+                <h2>@total</h2>
+            </div>
+            <div class="stat">
+                <span>Normal Invoices</span>
+                <h2 style="color:#4ADE80;">@normal</h2>
+            </div>
+            <div class="stat">
+                <span>Duplicate Invoices</span>
+                <h2 style="color:#FF9B79;">@duplicates</h2>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3 style="margin-top:0;">Invoice Records</h3>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Invoice No.</th>
+                            <th>Vendor</th>
+                            <th>Invoice Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Duplicate Of</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!invoices.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="empty">No invoices found. Add your first invoice.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var item in invoices)
+                            {
+                                <tr>
+                                    <td>
+                                        <a href="/Invoice/Details/@item.Id"
+                                           style="color:#4ADE80;text-decoration:none;font-weight:bold;">
+                                            @item.InvoiceNumber
+                                        </a>
+                                    </td>
+                                    <td>@(item.Vendor?.VendorName ?? "Unknown")</td>
+                                    <td>@item.InvoiceDate.ToString("dd MMM yyyy")</td>
+                                    <td>₹@item.Amount.ToString("N2")</td>
+                                    <td>
+                                        @if (item.IsDuplicate)
+                                        {
+                                            <span class="status risk">DUPLICATE</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status safe">RECEIVED</span>
+                                        }
+                                    </td>
+                                    <td>@(item.DuplicateOfInvoiceId?.ToString() ?? "—")</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>

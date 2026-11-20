@@ -1,0 +1,218 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+
+@model IEnumerable<FraudDetection.Api.Models.PurchaseOrder>
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Purchase Order Management";
+
+    var orders = Model?.ToList() ?? new List<FraudDetection.Api.Models.PurchaseOrder>();
+    var total = orders.Count;
+    var open = orders.Count(p => p.Status == "Open");
+    var totalValue = orders.Sum(p => p.TotalAmount);
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FraudGuard | Purchase Orders</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #080D0A;
+            color: #E8F0EA;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: auto;
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 28px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 30px;
+        }
+
+        .muted {
+            color: #91A397;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 18px;
+            border-radius: 9px;
+            background: #4ADE80;
+            color: #07120A;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 25px;
+        }
+
+        .stat, .panel {
+            background: #111B14;
+            border: 1px solid #26382B;
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+            .stat span {
+                color: #91A397;
+                font-size: 13px;
+            }
+
+            .stat h2 {
+                margin: 10px 0 0;
+                font-size: 27px;
+            }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th, td {
+            padding: 15px 12px;
+            text-align: left;
+            border-bottom: 1px solid #26382B;
+            font-size: 13px;
+        }
+
+        th {
+            color: #91A397;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            background: #153B26;
+            color: #4ADE80;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .empty {
+            padding: 35px;
+            text-align: center;
+            color: #91A397;
+        }
+
+        @@media(max-width: 650px) {
+            body {
+                padding: 16px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <div class="top">
+            <div>
+                <h1>Purchase Orders</h1>
+                <div class="muted">Manage vendor purchase orders and order values.</div>
+            </div>
+            <a class="btn" href="/PurchaseOrder/Create">+ Create Purchase Order</a>
+        </div>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="panel" style="color:#4ADE80;margin-bottom:20px;">
+                @TempData["Success"]
+            </div>
+        }
+
+        <div class="stats">
+            <div class="stat">
+                <span>Total Purchase Orders</span>
+                <h2>@total</h2>
+            </div>
+            <div class="stat">
+                <span>Open Orders</span>
+                <h2 style="color:#4ADE80;">@open</h2>
+            </div>
+            <div class="stat">
+                <span>Total Order Value</span>
+                <h2>₹@totalValue.ToString("N2")</h2>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3 style="margin-top:0;">Purchase Order Records</h3>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>PO Number</th>
+                            <th>Vendor</th>
+                            <th>PO Date</th>
+                            <th>Total Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!orders.Any())
+                        {
+                            <tr>
+                                <td colspan="5" class="empty">
+                                    No purchase orders found. Create your first order.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var order in orders)
+                            {
+                                <tr>
+                                    <td><strong>@order.PONumber</strong></td>
+                                    <td>@(order.Vendor?.VendorName ?? "Unknown")</td>
+                                    <td>@order.PODate.ToString("dd MMM yyyy")</td>
+                                    <td>₹@order.TotalAmount.ToString("N2")</td>
+                                    <td><span class="status">@order.Status</span></td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>

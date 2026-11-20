@@ -1,0 +1,454 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+
+@{
+    Layout = null;
+    ViewData["Title"] = "New Fraud Prediction";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>New Prediction | FraudGuard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #090D16;
+            color: #F3F4F6;
+            font-family: Arial, sans-serif;
+            min-height: 100vh;
+        }
+
+        .page {
+            max-width: 1100px;
+            margin: auto;
+            padding: 35px 24px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 45px;
+            gap: 15px;
+        }
+
+        .brand {
+            font-size: 21px;
+            font-weight: 700;
+            letter-spacing: .5px;
+        }
+
+            .brand span {
+                color: #8B9CFF;
+            }
+
+        .back {
+            color: #AAB5C8;
+            text-decoration: none;
+            border: 1px solid #263244;
+            padding: 11px 16px;
+            border-radius: 9px;
+            font-size: 13px;
+        }
+
+            .back:hover {
+                background: #172033;
+                color: white;
+            }
+
+        .heading {
+            margin-bottom: 28px;
+        }
+
+        .eyebrow {
+            color: #8B9CFF;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #8995A8;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 22px;
+            align-items: start;
+        }
+
+        .card {
+            background: #111827;
+            border: 1px solid #1F2937;
+            border-radius: 16px;
+            padding: 27px;
+        }
+
+        .card-title {
+            font-size: 17px;
+            margin-bottom: 7px;
+        }
+
+        .card-subtitle {
+            color: #8995A8;
+            font-size: 12px;
+            margin-bottom: 27px;
+        }
+
+        .field {
+            margin-bottom: 21px;
+        }
+
+        label {
+            display: block;
+            color: #CBD5E1;
+            font-size: 12px;
+            margin-bottom: 9px;
+        }
+
+        input, select {
+            width: 100%;
+            background: #090D16;
+            border: 1px solid #293548;
+            color: #F3F4F6;
+            border-radius: 9px;
+            padding: 14px;
+            outline: none;
+            font-size: 14px;
+        }
+
+            input:focus, select:focus {
+                border-color: #7185FF;
+            }
+
+            select option {
+                background: #111827;
+            }
+
+        .hint {
+            color: #718096;
+            font-size: 11px;
+            margin-top: 7px;
+        }
+
+        .submit {
+            width: 100%;
+            border: none;
+            border-radius: 9px;
+            padding: 15px;
+            background: #6578F5;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+            .submit:hover {
+                background: #5266E5;
+            }
+
+            .submit:disabled {
+                opacity: .6;
+                cursor: wait;
+            }
+
+        .info-box {
+            background: #0C1422;
+            border: 1px solid #263244;
+            border-radius: 12px;
+            padding: 19px;
+            margin-bottom: 15px;
+        }
+
+        .info-icon {
+            font-size: 23px;
+            margin-bottom: 12px;
+        }
+
+        .info-box h3 {
+            font-size: 14px;
+            margin-bottom: 7px;
+        }
+
+        .info-box p {
+            font-size: 12px;
+            color: #8995A8;
+            line-height: 1.7;
+        }
+
+        .result {
+            display: none;
+            margin-top: 22px;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            background: #0C1422;
+        }
+
+            .result h3 {
+                margin-bottom: 12px;
+                font-size: 16px;
+            }
+
+            .result p {
+                font-size: 13px;
+                color: #C5CFDE;
+                margin: 9px 0;
+                line-height: 1.5;
+                overflow-wrap: anywhere;
+            }
+
+            .result.safe {
+                border-color: #16865D;
+            }
+
+            .result.fraud {
+                border-color: #B94A55;
+            }
+
+            .result.error {
+                border-color: #B7791F;
+            }
+
+        .disclaimer {
+            color: #68768B;
+            font-size: 11px;
+            line-height: 1.6;
+            margin-top: 22px;
+        }
+
+        @@media(max-width: 750px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 26px;
+            }
+
+            .page {
+                padding: 24px 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+
+        <div class="topbar">
+            <div class="brand">FRAUD<span>GUARD</span></div>
+            <a class="back" href="/Dashboard/Index">← Dashboard</a>
+        </div>
+
+        <div class="heading">
+            <div class="eyebrow">FINANCIAL SECURITY / AI ENGINE</div>
+            <h1>New Fraud Prediction</h1>
+            <p class="subtitle">
+                Enter transaction details to analyze potential suspicious activity.
+            </p>
+        </div>
+
+        <div class="layout">
+
+            <div class="card">
+                <h2 class="card-title">Transaction Details</h2>
+                <p class="card-subtitle">
+                    Provide the information required for risk analysis.
+                </p>
+
+                <form id="predictionForm">
+
+                    <div class="field">
+                        <label for="amount">Transaction Amount (₹)</label>
+                        <input type="number" id="amount"
+                               min="0.01" step="0.01"
+                               placeholder="Enter amount" required />
+                    </div>
+
+                    <div class="field">
+                        <label for="transactionType">Transaction Type</label>
+                        <select id="transactionType" required>
+                            <option value="">Select transaction type</option>
+                            <option value="UPI">UPI</option>
+                            <option value="Card">Card</option>
+                            <option value="BankTransfer">Bank Transfer</option>
+                            <option value="OnlinePayment">Online Payment</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="location">Transaction Location</label>
+                        <select id="location" required>
+                            <option value="">Select location</option>
+                            <option value="Delhi">Delhi</option>
+                            <option value="Mumbai">Mumbai</option>
+                            <option value="Bhubaneswar">Bhubaneswar</option>
+                            <option value="Kolkata">Kolkata</option>
+                            <option value="Pune">Pune</option>
+                            <option value="Hyderabad">Hyderabad</option>
+                            <option value="Chennai">Chennai</option>
+                            <option value="Unknown">Unknown</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="deviceType">Device Type</label>
+                        <select id="deviceType" required>
+                            <option value="">Select device</option>
+                            <option value="Mobile">Mobile</option>
+                            <option value="Desktop">Desktop</option>
+                            <option value="Unknown">Unknown</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="submit" id="predictButton">
+                        Analyze Transaction →
+                    </button>
+
+                </form>
+
+                <div id="result" class="result">
+                    <h3 id="resultTitle">Prediction Result</h3>
+                    <div id="resultDetails"></div>
+                </div>
+
+                <p class="disclaimer">
+                    Demo project: predictions are generated using a sample ML
+                    training dataset and illustrative rule-based checks. Results
+                    are not a real banking security decision.
+                </p>
+            </div>
+
+            <div>
+                <div class="info-box">
+                    <div class="info-icon">⌁</div>
+                    <h3>ML-Based Analysis</h3>
+                    <p>
+                        The trained ML.NET model evaluates transaction details
+                        and generates a prediction probability.
+                    </p>
+                </div>
+
+                <div class="info-box">
+                    <div class="info-icon">◈</div>
+                    <h3>Risk Assessment</h3>
+                    <p>
+                        Rule-based checks examine high transaction amounts,
+                        unknown devices and unknown locations.
+                    </p>
+                </div>
+
+                <div class="info-box">
+                    <div class="info-icon">✓</div>
+                    <h3>Prediction History</h3>
+                    <p>
+                        Submitted predictions are saved in your SQL Server
+                        database for later review.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById("predictionForm");
+        const button = document.getElementById("predictButton");
+        const result = document.getElementById("result");
+        const resultTitle = document.getElementById("resultTitle");
+        const resultDetails = document.getElementById("resultDetails");
+
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            button.disabled = true;
+            button.textContent = "Analyzing...";
+            result.style.display = "none";
+
+            const requestData = {
+                amount: Number(document.getElementById("amount").value),
+                transactionType: document.getElementById("transactionType").value,
+                location: document.getElementById("location").value,
+                deviceType: document.getElementById("deviceType").value
+            };
+
+            try {
+                const response = await fetch("/api/FraudPrediction/predict", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        typeof data === "string"
+                            ? data
+                            : data.title || "Prediction request failed."
+                    );
+                }
+
+                const isFraud = data.predictedIsFraud;
+
+                result.className = "result " + (isFraud ? "fraud" : "safe");
+                resultTitle.textContent = isFraud
+                    ? "⚠ Fraud Risk Detected"
+                    : "✓ Transaction Predicted Safe";
+
+                resultDetails.innerHTML = `
+                    <p><strong>Transaction ID:</strong> ${data.transactionId}</p>
+                    <p><strong>Transaction Number:</strong> ${data.transactionNumber}</p>
+                    <p><strong>Prediction:</strong> ${data.prediction}</p>
+                    <p><strong>Risk Level:</strong> ${data.riskLevel}</p>
+                    <p><strong>ML Probability:</strong> ${data.mlProbability}%</p>
+                    <p><strong>Rule-Based Risk Score:</strong> ${data.ruleBasedRiskScore}</p>
+                    <p><strong>Reason:</strong> ${escapeHtml(data.fraudReason)}</p>
+                    <p><strong>Message:</strong> ${escapeHtml(data.message)}</p>
+                `;
+
+                result.style.display = "block";
+
+            } catch (error) {
+                result.className = "result error";
+                resultTitle.textContent = "Prediction Error";
+                resultDetails.textContent = error.message;
+                result.style.display = "block";
+            } finally {
+                button.disabled = false;
+                button.textContent = "Analyze Transaction →";
+            }
+        });
+
+        function escapeHtml(value) {
+            const div = document.createElement("div");
+            div.textContent = value ?? "";
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,182 @@
+﻿@model FraudDetection.Api.Controllers.RegisterViewModel
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Create Account";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FraudGuard | Register</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #080D0A;
+            color: #E5EFE7;
+            font-family: Arial, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 440px;
+            background: #111B14;
+            border: 1px solid #26392B;
+            border-radius: 16px;
+            padding: 35px;
+        }
+
+        .logo {
+            color: #4ADE80;
+            font-size: 25px;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+
+        h2 {
+            margin: 0 0 8px;
+            font-size: 25px;
+        }
+
+        .subtitle {
+            color: #829487;
+            font-size: 13px;
+            margin-bottom: 28px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            margin-bottom: 20px;
+            background: #080D0A;
+            border: 1px solid #34483A;
+            border-radius: 8px;
+            color: white;
+            outline: none;
+        }
+
+            input:focus {
+                border-color: #4ADE80;
+            }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #4ADE80;
+            color: #07110A;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+            button:hover {
+                background: #22C55E;
+            }
+
+        .errors {
+            color: #F87171;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+
+        .footer {
+            text-align: center;
+            color: #829487;
+            font-size: 13px;
+            margin-top: 22px;
+        }
+
+        a {
+            color: #4ADE80;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+
+        <div class="logo">FraudGuard.</div>
+
+        <h2>Create Account</h2>
+
+        <div class="subtitle">
+            Register to access the FraudGuard security platform.
+        </div>
+
+        <form action="/Account/Register" method="post">
+
+            @Html.AntiForgeryToken()
+
+            <div class="errors">
+                @Html.ValidationSummary(false)
+            </div>
+
+            <label for="Email">Email Address</label>
+
+            <input type="email"
+                   id="Email"
+                   name="Email"
+                   value="@Model?.Email"
+                   placeholder="Enter your email"
+                   required />
+
+            <div class="errors">
+                @Html.ValidationMessageFor(m => m.Email)
+            </div>
+
+            <label for="Password">Password</label>
+
+            <input type="password"
+                   id="Password"
+                   name="Password"
+                   placeholder="Create password"
+                   required />
+
+            <div class="errors">
+                @Html.ValidationMessageFor(m => m.Password)
+            </div>
+
+            <label for="ConfirmPassword">Confirm Password</label>
+
+            <input type="password"
+                   id="ConfirmPassword"
+                   name="ConfirmPassword"
+                   placeholder="Confirm password"
+                   required />
+
+            <div class="errors">
+                @Html.ValidationMessageFor(m => m.ConfirmPassword)
+            </div>
+
+            <button type="submit">Create Account</button>
+
+        </form>
+
+        <div class="footer">
+            Already have an account?
+            <a href="/Account/Login">Login</a>
+        </div>
+
+    </div>
+</body>
+</html>

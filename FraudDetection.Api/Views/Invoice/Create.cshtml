@@ -1,0 +1,161 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+
+@using FraudDetection.Api.Models
+@{
+    Layout = null;
+    ViewData["Title"] = "Add Invoice";
+    var vendors = ViewBag.Vendors as List<Vendor> ?? new List<Vendor>();
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FraudGuard | Add Invoice</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px 16px;
+            background: #080D0A;
+            color: #E8F0EA;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 25px auto;
+            background: #111B14;
+            border: 1px solid #26382B;
+            border-radius: 16px;
+            padding: 30px;
+        }
+
+        h1 {
+            margin-top: 0;
+        }
+
+        .muted {
+            color: #91A397;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin: 18px 0 8px;
+            color: #B9C9BD;
+            font-size: 14px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #34483A;
+            border-radius: 8px;
+            background: #080D0A;
+            color: white;
+            outline: none;
+        }
+
+            input:focus, select:focus, textarea:focus {
+                border-color: #4ADE80;
+            }
+
+        textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        .btn {
+            display: inline-block;
+            border: 0;
+            border-radius: 8px;
+            padding: 13px 20px;
+            background: #4ADE80;
+            color: #07120A;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .back {
+            display: inline-block;
+            margin-left: 10px;
+            color: #A8B9AC;
+            text-decoration: none;
+        }
+
+        .actions {
+            margin-top: 25px;
+        }
+
+        .error {
+            color: #FF9B79;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        .validation {
+            color: #FF9B79;
+            margin-bottom: 12px;
+        }
+
+        @@media(max-width: 500px) {
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Add New Invoice</h1>
+        <p class="muted">Enter invoice details for fraud and duplicate screening.</p>
+
+        <form method="post" action="/Invoice/Create">
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="All" class="validation"></div>
+
+            <label for="VendorId">Select Vendor</label>
+            <select id="VendorId" name="VendorId" required>
+                <option value="">-- Select Vendor --</option>
+                @foreach (var vendor in vendors)
+                {
+                    <option value="@vendor.Id">@vendor.VendorName (@vendor.VendorCode)</option>
+                }
+            </select>
+
+            <label for="InvoiceNumber">Invoice Number</label>
+            <input id="InvoiceNumber" name="InvoiceNumber"
+                   type="text" maxlength="100" required
+                   placeholder="Example: INV-2026-001" />
+
+            <label for="InvoiceDate">Invoice Date</label>
+            <input id="InvoiceDate" name="InvoiceDate"
+                   type="date" required />
+
+            <label for="Amount">Invoice Amount (₹)</label>
+            <input id="Amount" name="Amount"
+                   type="number" min="0.01" step="0.01"
+                   required placeholder="Enter amount" />
+
+            <label for="Description">Description</label>
+            <textarea id="Description" name="Description"
+                      maxlength="500"
+                      placeholder="Enter invoice details (optional)"></textarea>
+
+            <div class="actions">
+                <button type="submit" class="btn">Save & Check Invoice</button>
+                <a href="/Invoice" class="back">Cancel</a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

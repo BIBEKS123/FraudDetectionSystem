@@ -1,0 +1,443 @@
+﻿@model IEnumerable<FraudDetection.Api.Models.AuditLog>
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Audit Trail";
+
+    var logs = Model?.ToList() ?? new List<FraudDetection.Api.Models.AuditLog>();
+
+    int totalLogs = Convert.ToInt32(ViewBag.TotalLogs ?? 0);
+    int todayLogs = Convert.ToInt32(ViewBag.TodayLogs ?? 0);
+    int successLogs = Convert.ToInt32(ViewBag.SuccessLogs ?? 0);
+    int failedLogs = Convert.ToInt32(ViewBag.FailedLogs ?? 0);
+
+    string search = ViewBag.Search?.ToString() ?? "";
+    string selectedAction = ViewBag.SelectedAction?.ToString() ?? "";
+
+    var actions = ViewBag.Actions as IEnumerable<string>
+        ?? Enumerable.Empty<string>();
+}
+
+<style>
+    .audit-page {
+        color: #e5eee7;
+        padding: 25px;
+    }
+
+    .audit-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+        .audit-header h2 {
+            font-weight: 700;
+            margin: 0;
+        }
+
+    .audit-subtitle {
+        color: #9aaa9f;
+        margin-top: 7px;
+    }
+
+    .audit-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .audit-stat {
+        background: #111b14;
+        border: 1px solid #26372b;
+        border-radius: 14px;
+        padding: 20px;
+    }
+
+        .audit-stat span {
+            color: #9aaa9f;
+            font-size: 13px;
+        }
+
+        .audit-stat h3 {
+            color: #4ade80;
+            font-size: 27px;
+            font-weight: 700;
+            margin: 10px 0 0;
+        }
+
+    .audit-panel {
+        background: #111b14;
+        border: 1px solid #26372b;
+        border-radius: 14px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+
+        .audit-panel h5 {
+            margin-bottom: 17px;
+            font-weight: 600;
+        }
+
+    .audit-filter {
+        display: grid;
+        grid-template-columns: 2fr 1fr auto auto;
+        gap: 12px;
+    }
+
+    .audit-input {
+        width: 100%;
+        background: #080d09;
+        border: 1px solid #34483a;
+        color: #e5eee7;
+        padding: 11px 13px;
+        border-radius: 8px;
+        outline: none;
+    }
+
+        .audit-input:focus {
+            border-color: #4ade80;
+        }
+
+    .audit-btn {
+        border: none;
+        border-radius: 8px;
+        padding: 11px 18px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .audit-btn-primary {
+        background: #4ade80;
+        color: #07130a;
+    }
+
+    .audit-btn-reset {
+        background: #26372b;
+        color: #e5eee7;
+    }
+
+    .audit-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .audit-table {
+        width: 100%;
+        min-width: 1200px;
+        border-collapse: collapse;
+    }
+
+        .audit-table th {
+            color: #9aaa9f;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            padding: 14px 12px;
+            border-bottom: 1px solid #34483a;
+            white-space: nowrap;
+        }
+
+        .audit-table td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #26372b;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .audit-table tbody tr:hover {
+            background: #17231b;
+        }
+
+    .audit-muted {
+        color: #9aaa9f;
+    }
+
+    .audit-badge {
+        display: inline-block;
+        padding: 5px 9px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .audit-success {
+        color: #4ade80;
+        background: rgba(74, 222, 128, .12);
+    }
+
+    .audit-failed {
+        color: #f87171;
+        background: rgba(248, 113, 113, .12);
+    }
+
+    .audit-action {
+        color: #86efac;
+        font-weight: 600;
+    }
+
+    .audit-empty {
+        text-align: center;
+        padding: 45px 15px !important;
+        color: #9aaa9f;
+    }
+
+    .audit-footer {
+        color: #9aaa9f;
+        font-size: 13px;
+        margin-top: 15px;
+    }
+
+    @@media (max-width: 900px) {
+        .audit-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .audit-filter {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    @@media (max-width: 550px) {
+        .audit-page {
+            padding: 12px;
+        }
+
+        .audit-stats {
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+        }
+
+        .audit-stat {
+            padding: 14px;
+        }
+
+            .audit-stat h3 {
+                font-size: 22px;
+            }
+
+        .audit-filter {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="audit-page">
+
+    <div class="audit-header">
+        <div>
+            <h2>Audit Trail</h2>
+            <div class="audit-subtitle">
+                Monitor employee activities, system events and security records.
+            </div>
+        </div>
+
+        <span class="audit-badge audit-success">
+            SYSTEM MONITORING ACTIVE
+        </span>
+    </div>
+
+    <!-- Dashboard Statistics -->
+    <div class="audit-stats">
+
+        <div class="audit-stat">
+            <span>Total Audit Events</span>
+            <h3>@totalLogs</h3>
+        </div>
+
+        <div class="audit-stat">
+            <span>Today's Events</span>
+            <h3>@todayLogs</h3>
+        </div>
+
+        <div class="audit-stat">
+            <span>Successful Events</span>
+            <h3>@successLogs</h3>
+        </div>
+
+        <div class="audit-stat">
+            <span>Failed Events</span>
+            <h3>@failedLogs</h3>
+        </div>
+
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="audit-panel">
+
+        <h5>Search Employee Activity</h5>
+
+        <form method="get" action="@Url.Action("Index", "AuditLog")">
+
+            <div class="audit-filter">
+
+                <input type="text"
+                       name="search"
+                       class="audit-input"
+                       value="@search"
+                       placeholder="Search employee, email, module, IP, transaction ID..." />
+
+                <select name="action" class="audit-input">
+                    <option value="">All Actions</option>
+
+                    @foreach (var item in actions)
+                    {
+                        if (selectedAction == item)
+                        {
+                            <option value="@item" selected>@item</option>
+                        }
+                        else
+                        {
+                            <option value="@item">@item</option>
+                        }
+                    }
+                </select>
+
+                <button type="submit" class="audit-btn audit-btn-primary">
+                    Search
+                </button>
+
+                <a href="@Url.Action("Index", "AuditLog")"
+                   class="audit-btn audit-btn-reset">
+                    Reset
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    <!-- Audit Records -->
+    <div class="audit-panel">
+
+        <div class="audit-header">
+            <div>
+                <h5 style="margin:0;">Employee Activity Records</h5>
+                <div class="audit-subtitle">
+                    Showing @logs.Count records from @totalLogs total events
+                </div>
+            </div>
+        </div>
+
+        <div class="audit-table-wrapper">
+
+            <table class="audit-table">
+
+                <thead>
+                    <tr>
+                        <th>Audit ID</th>
+                        <th>Employee</th>
+                        <th>Role</th>
+                        <th>Module</th>
+                        <th>Action</th>
+                        <th>Description</th>
+                        <th>Transaction ID</th>
+                        <th>Previous Status</th>
+                        <th>New Status</th>
+                        <th>IP Address</th>
+                        <th>Result</th>
+                        <th>Date & Time</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @if (logs.Any())
+                    {
+                        foreach (var log in logs)
+                        {
+                            <tr>
+                                <td>#@log.Id</td>
+
+                                <td>
+                                    <strong>@log.PerformedBy</strong>
+                                    <div class="audit-muted">
+                                        @(log.EmployeeId ?? "No Employee ID")
+                                    </div>
+                                </td>
+
+                                <td>@(log.EmployeeRole ?? "-")</td>
+
+                                <td>@(log.Module ?? "-")</td>
+
+                                <td>
+                                    <span class="audit-action">
+                                        @log.Action
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @(log.Description ?? "-")
+                                    @if (!string.IsNullOrWhiteSpace(log.Remarks))
+                                    {
+                                        <div class="audit-muted">
+                                            @log.Remarks
+                                        </div>
+                                    }
+                                </td>
+
+                                <td>
+                                    @(log.TransactionId?.ToString() ?? "-")
+                                </td>
+
+                                <td>@(log.PreviousStatus ?? "-")</td>
+
+                                <td>@(log.NewStatus ?? "-")</td>
+
+                                <td>
+                                    @(log.IpAddress ?? "-")
+                                </td>
+
+                                <td>
+                                    @if (string.Equals(log.Status, "Success",
+                                                                StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <span class="audit-badge audit-success">
+                                            Success
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="audit-badge audit-failed">
+                                            @(log.Status ?? "Unknown")
+                                        </span>
+                                    }
+                                </td>
+
+                                <td style="white-space:nowrap;">
+                                    @log.CreatedAt.ToLocalTime()
+                                    .ToString("dd MMM yyyy, hh:mm:ss tt")
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="12" class="audit-empty">
+                                No audit records found. Try another search.
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="audit-footer">
+            Audit records are displayed newest first.
+        </div>
+
+    </div>
+
+</div>

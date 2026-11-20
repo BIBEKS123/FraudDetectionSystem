@@ -1,0 +1,649 @@
+﻿@model FraudDetection.Api.Models.Transaction
+
+@{
+    ViewData["Title"] = "Transaction Details";
+
+    var riskScore = Math.Clamp(Model.RiskScore, 0, 100);
+
+    var riskLevel = Model.RiskScore >= 70
+        ? "High Risk"
+        : Model.RiskScore >= 40
+            ? "Medium Risk"
+            : "Low Risk";
+
+    var riskClass = Model.RiskScore >= 70
+        ? "high"
+        : Model.RiskScore >= 40
+            ? "medium"
+            : "low";
+
+    var canEdit = Model.ApprovalStatus != "Approved"
+        && Model.ApprovalStatus != "Rejected"
+        && Model.PaymentStatus != "Paid (Demo)"
+        && Model.PaymentStatus != "Processing (Demo)";
+
+    var auditHistory =
+        ViewBag.AuditHistory as IEnumerable<FraudDetection.Api.Models.AuditLog>
+        ?? Enumerable.Empty<FraudDetection.Api.Models.AuditLog>();
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>FraudGuard - Transaction Investigation</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 35px 18px;
+            background: #090D16;
+            color: #F9FAFB;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+        }
+
+        .header {
+            margin-bottom: 25px;
+        }
+
+            .header h1 {
+                font-size: 28px;
+                margin-bottom: 8px;
+            }
+
+            .header p {
+                color: #9CA3AF;
+            }
+
+        .card {
+            background: #111827;
+            border: 1px solid #1F2937;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 17px;
+            margin-bottom: 22px;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+
+        .detail-label {
+            color: #9CA3AF;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .detail-value {
+            font-size: 15px;
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 8px 13px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .fraud {
+            background: #451A1A;
+            color: #FCA5A5;
+        }
+
+        .safe {
+            background: #052E1A;
+            color: #86EFAC;
+        }
+
+        .risk-number {
+            font-size: 42px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .risk-bar {
+            height: 11px;
+            background: #1F2937;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 18px 0 12px;
+        }
+
+        .risk-fill {
+            height: 100%;
+            border-radius: 20px;
+        }
+
+            .risk-fill.high {
+                background: #EF4444;
+            }
+
+            .risk-fill.medium {
+                background: #F59E0B;
+            }
+
+            .risk-fill.low {
+                background: #22C55E;
+            }
+
+        .high-text {
+            color: #F87171;
+        }
+
+        .medium-text {
+            color: #FBBF24;
+        }
+
+        .low-text {
+            color: #4ADE80;
+        }
+
+        .reason {
+            padding: 16px;
+            background: #0B1220;
+            border: 1px solid #1F2937;
+            border-radius: 10px;
+            color: #D1D5DB;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        /* REVIEW HISTORY */
+
+        .history-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+
+        /* AUDIT TIMELINE */
+
+        .timeline {
+            position: relative;
+            margin-top: 10px;
+            padding-left: 28px;
+        }
+
+            .timeline::before {
+                content: "";
+                position: absolute;
+                left: 8px;
+                top: 7px;
+                bottom: 7px;
+                width: 2px;
+                background: #26384B;
+            }
+
+        .timeline-item {
+            position: relative;
+            padding: 0 0 24px 0;
+        }
+
+            .timeline-item:last-child {
+                padding-bottom: 0;
+            }
+
+        .timeline-dot {
+            position: absolute;
+            left: -27px;
+            top: 4px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #60A5FA;
+            border: 3px solid #111827;
+            box-shadow: 0 0 0 1px #60A5FA;
+        }
+
+            .timeline-dot.approved {
+                background: #4ADE80;
+                box-shadow: 0 0 0 1px #4ADE80;
+            }
+
+            .timeline-dot.rejected {
+                background: #FB7185;
+                box-shadow: 0 0 0 1px #FB7185;
+            }
+
+            .timeline-dot.payment {
+                background: #5EEAD4;
+                box-shadow: 0 0 0 1px #5EEAD4;
+            }
+
+        .timeline-content {
+            background: #0B1220;
+            border: 1px solid #263447;
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .timeline-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .timeline-action {
+            font-size: 14px;
+            font-weight: bold;
+            color: #F9FAFB;
+        }
+
+        .timeline-date {
+            color: #9CA3AF;
+            font-size: 11px;
+        }
+
+        .timeline-user {
+            color: #60A5FA;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+
+        .timeline-status {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 11px;
+        }
+
+            .timeline-status span {
+                padding: 5px 8px;
+                border-radius: 5px;
+                background: #1F2937;
+                color: #D1D5DB;
+            }
+
+            .timeline-status .new-status {
+                background: #123B25;
+                color: #4ADE80;
+            }
+
+        .timeline-remarks {
+            padding: 10px;
+            border-radius: 7px;
+            background: #111827;
+            border: 1px solid #263447;
+            color: #D1D5DB;
+            font-size: 12px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .no-history {
+            text-align: center;
+            padding: 25px;
+            border: 1px dashed #344256;
+            border-radius: 10px;
+            color: #9CA3AF;
+            background: #0B1220;
+            font-size: 13px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 25px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 20px;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            border: none;
+        }
+
+        .edit-btn {
+            background: #16A34A;
+        }
+
+            .edit-btn:hover {
+                background: #15803D;
+            }
+
+        .back-btn {
+            background: #2563EB;
+        }
+
+            .back-btn:hover {
+                background: #1D4ED8;
+            }
+
+        .locked-message {
+            color: #FBBF24;
+            font-size: 13px;
+            margin-top: 15px;
+        }
+
+        @@media (max-width: 600px) {
+            .details-grid,
+            .history-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 18px;
+            }
+
+            .timeline-top {
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <!-- HEADER -->
+
+        <div class="header">
+            <h1>Transaction Investigation</h1>
+            <p>Review transaction information and fraud risk analysis.</p>
+        </div>
+
+        <!-- TRANSACTION OVERVIEW -->
+
+        <div class="card">
+            <h2 class="section-title">Transaction Overview</h2>
+
+            <div class="details-grid">
+
+                <div>
+                    <div class="detail-label">Transaction Number</div>
+                    <div class="detail-value">@Model.TransactionNumber</div>
+                </div>
+
+                <div>
+                    <div class="detail-label">Customer ID</div>
+                    <div class="detail-value">@Model.CustomerId</div>
+                </div>
+
+                <div>
+                    <div class="detail-label">Transaction Amount</div>
+                    <div class="detail-value">
+                        ₹@Model.Amount.ToString("N2")
+                    </div>
+                </div>
+
+                <div>
+                    <div class="detail-label">Transaction Type</div>
+                    <div class="detail-value">@Model.TransactionType</div>
+                </div>
+
+                <div>
+                    <div class="detail-label">Location</div>
+                    <div class="detail-value">@Model.Location</div>
+                </div>
+
+                <div>
+                    <div class="detail-label">Device Type</div>
+                    <div class="detail-value">@Model.DeviceType</div>
+                </div>
+
+                <div>
+                    <div class="detail-label">Transaction Date</div>
+                    <div class="detail-value">
+                        @Model.TransactionDate.ToString("dd MMM yyyy, hh:mm tt")
+                    </div>
+                </div>
+
+                <div>
+                    <div class="detail-label">Fraud Status</div>
+
+                    @if (Model.IsFraud)
+                    {
+                        <span class="status fraud">Potential Fraud</span>
+                    }
+                    else
+                    {
+                        <span class="status safe">Not Flagged</span>
+                    }
+                </div>
+
+                <div>
+                    <div class="detail-label">Approval Status</div>
+                    <div class="detail-value">@Model.ApprovalStatus</div>
+                </div>
+
+                <div>
+                    <div class="detail-label">Payment Status</div>
+                    <div class="detail-value">@Model.PaymentStatus</div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- RISK ANALYSIS -->
+
+        <div class="card">
+            <h2 class="section-title">Fraud Risk Analysis</h2>
+
+            <div class="detail-label">Calculated Risk Score</div>
+
+            <div class="risk-number @($"{riskClass}-text")">
+                @Model.RiskScore / 100
+            </div>
+
+            <div class="risk-bar">
+                <div class="risk-fill @riskClass"
+                     style="width: @(riskScore)%">
+                </div>
+            </div>
+
+            <div class="@($"{riskClass}-text")">
+                <strong>@riskLevel</strong>
+            </div>
+        </div>
+
+        <!-- FRAUD REASON -->
+
+        <div class="card">
+            <h2 class="section-title">Fraud Detection Reason</h2>
+
+            <div class="reason">
+                @(string.IsNullOrWhiteSpace(Model.FraudReason)
+                                ? "No reason available."
+                                : Model.FraudReason)
+            </div>
+        </div>
+
+        <!-- REVIEW HISTORY -->
+
+        <div class="card">
+            <h2 class="section-title">Review History</h2>
+
+            <div class="history-grid">
+
+                <div>
+                    <div class="detail-label">Reviewed By</div>
+                    <div class="detail-value">
+                        @(Model.ReviewedBy ?? "Not reviewed")
+                    </div>
+                </div>
+
+                <div>
+                    <div class="detail-label">Reviewed At</div>
+                    <div class="detail-value">
+                        @(Model.ReviewedAt?.ToString("dd MMM yyyy, hh:mm tt")
+                                                ?? "Not reviewed")
+                    </div>
+                </div>
+
+                <div>
+                    <div class="detail-label">Review Remarks</div>
+                    <div class="detail-value">
+                        @(Model.ReviewRemarks ?? "No remarks")
+                    </div>
+                </div>
+
+                <div>
+                    <div class="detail-label">Payment Reference</div>
+                    <div class="detail-value">
+                        @(Model.PaymentReference ?? "Not generated")
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- AUDIT HISTORY TIMELINE -->
+
+        <div class="card">
+            <h2 class="section-title">Approval & Audit History</h2>
+
+            @if (auditHistory.Any())
+            {
+                <div class="timeline">
+
+                    @foreach (var log in auditHistory)
+                    {
+                        var actionText = log.Action ?? "Action";
+
+                        var dotClass =
+                        actionText.Contains("Approve",
+                        StringComparison.OrdinalIgnoreCase)
+                        ? "approved"
+                        : actionText.Contains("Reject",
+                        StringComparison.OrdinalIgnoreCase)
+                        ? "rejected"
+                        : actionText.Contains("Payment",
+                        StringComparison.OrdinalIgnoreCase)
+                        ? "payment"
+                        : "";
+
+                        <div class="timeline-item">
+
+                            <div class="timeline-dot @dotClass"></div>
+
+                            <div class="timeline-content">
+
+                                <div class="timeline-top">
+
+                                    <div class="timeline-action">
+                                        @log.Action
+                                    </div>
+
+                                    <div class="timeline-date">
+                                        @log.CreatedAt.ToLocalTime()
+                                        .ToString("dd MMM yyyy, hh:mm tt")
+                                    </div>
+
+                                </div>
+
+                                <div class="timeline-user">
+                                    Performed by: @(log.PerformedBy ?? "System")
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(log.PreviousStatus)
+                                                        || !string.IsNullOrWhiteSpace(log.NewStatus))
+                                {
+                                    <div class="timeline-status">
+
+                                        @if (!string.IsNullOrWhiteSpace(log.PreviousStatus))
+                                        {
+                                            <span>
+                                                From: @log.PreviousStatus
+                                            </span>
+                                        }
+
+                                        @if (!string.IsNullOrWhiteSpace(log.NewStatus))
+                                        {
+                                            <span class="new-status">
+                                                To: @log.NewStatus
+                                            </span>
+                                        }
+
+                                    </div>
+                                }
+
+                                @if (!string.IsNullOrWhiteSpace(log.Remarks))
+                                {
+                                    <div class="timeline-remarks">
+                                        <strong>Remarks:</strong>
+                                        @log.Remarks
+                                    </div>
+                                }
+
+                            </div>
+
+                        </div>
+                    }
+
+                </div>
+            }
+            else
+            {
+                <div class="no-history">
+                    <div style="font-size:25px;margin-bottom:10px;">📋</div>
+
+                    <strong>No audit history available</strong>
+
+                    <p>
+                        Transaction approval, rejection and payment actions
+                        will appear here when audit records are created.
+                    </p>
+                </div>
+            }
+        </div>
+
+        <!-- ACTIONS -->
+
+        <div class="action-buttons">
+
+            @if (canEdit)
+            {
+                <a href="/Transactions/Edit/@Model.Id"
+                   class="btn edit-btn">
+                    ✏ Edit Transaction
+                </a>
+            }
+
+            <a href="/Transactions"
+               class="btn back-btn">
+                ← Back to Transactions
+            </a>
+
+        </div>
+
+        @if (!canEdit)
+        {
+            <p class="locked-message">
+                This transaction cannot be edited because it has already
+                been reviewed or processed.
+            </p>
+        }
+
+    </div>
+</body>
+</html>

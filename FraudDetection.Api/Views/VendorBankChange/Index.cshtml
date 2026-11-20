@@ -1,0 +1,344 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+
+@model IEnumerable<FraudDetection.Api.Models.VendorBankChangeRequest>
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Bank Change Requests";
+
+    var requests = Model?.ToList() ?? new List<FraudDetection.Api.Models.VendorBankChangeRequest>();
+    var total = requests.Count;
+    var pending = requests.Count(r => r.Status == "Pending");
+    var approved = requests.Count(r => r.Status == "Approved");
+    var rejected = requests.Count(r => r.Status == "Rejected");
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bank Change Approval | FraudGuard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #080D0A;
+            color: #E8F0EA;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 28px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #91A399;
+            font-size: 14px;
+        }
+
+        .back {
+            color: #4ADE80;
+            text-decoration: none;
+            border: 1px solid #28583A;
+            padding: 11px 17px;
+            border-radius: 9px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: #111A14;
+            border: 1px solid #24382B;
+            border-radius: 14px;
+            padding: 21px;
+        }
+
+            .card span {
+                color: #91A399;
+                font-size: 13px;
+            }
+
+            .card h2 {
+                margin: 12px 0 0;
+                font-size: 30px;
+                color: #4ADE80;
+            }
+
+            .card:nth-child(3) h2 {
+                color: #60A5FA;
+            }
+
+            .card:nth-child(4) h2 {
+                color: #F87171;
+            }
+
+        .table-box {
+            background: #111A14;
+            border: 1px solid #24382B;
+            border-radius: 14px;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .table-title {
+            margin: 0 0 18px;
+            font-size: 19px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1050px;
+        }
+
+        th {
+            color: #91A399;
+            font-size: 12px;
+            text-align: left;
+            padding: 14px 12px;
+            border-bottom: 1px solid #2B3B30;
+        }
+
+        td {
+            padding: 16px 12px;
+            border-bottom: 1px solid #243229;
+            font-size: 13px;
+            color: #D5E1D8;
+        }
+
+        .vendor {
+            font-weight: bold;
+            color: #F0F7F1;
+        }
+
+        .muted {
+            color: #91A399;
+            margin-top: 5px;
+            font-size: 12px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .pending {
+            color: #FBBF24;
+            background: #3A2D12;
+        }
+
+        .approved {
+            color: #4ADE80;
+            background: #123522;
+        }
+
+        .rejected {
+            color: #F87171;
+            background: #3B1919;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 45px;
+            color: #91A399;
+        }
+
+        @@media(max-width: 750px) {
+            body {
+                padding: 16px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            border: none;
+            padding: 9px 12px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .approve-btn {
+            background: #14532D;
+            color: #86EFAC;
+        }
+
+        .reject-btn {
+            background: #451A1A;
+            color: #FCA5A5;
+        }
+
+        .action-btn:hover {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <div class="header">
+            <div>
+                <h1>Bank Change Approval</h1>
+                <div class="subtitle">Review and monitor vendor bank detail change requests.</div>
+            </div>
+
+            <a class="back" href="/VendorManagement/Index">← Vendor Management</a>
+        </div>
+
+        <div class="stats">
+            <div class="card">
+                <span>Total Requests</span>
+                <h2>@total</h2>
+            </div>
+            <div class="card">
+                <span>Pending</span>
+                <h2>@pending</h2>
+            </div>
+            <div class="card">
+                <span>Approved</span>
+                <h2>@approved</h2>
+            </div>
+            <div class="card">
+                <span>Rejected</span>
+                <h2>@rejected</h2>
+            </div>
+        </div>
+
+        <div class="table-box">
+            <h3 class="table-title">All Bank Change Requests</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>VENDOR</th>
+                        <th>OLD ACCOUNT</th>
+                        <th>NEW ACCOUNT</th>
+                        <th>NEW IFSC</th>
+                        <th>REASON</th>
+                        <th>REQUEST DATE</th>
+                        <th>STATUS</th>
+                        <th>ACTION</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (requests.Any())
+                    {
+                        foreach (var item in requests)
+                        {
+                            var statusClass = item.Status == "Approved"
+                            ? "approved"
+                            : item.Status == "Rejected" ? "rejected" : "pending";
+
+                            <tr>
+                                <td>
+                                    <div class="vendor">@(item.Vendor?.VendorName ?? "Unknown Vendor")</div>
+                                    <div class="muted">@(item.Vendor?.VendorCode ?? "-")</div>
+                                </td>
+                                <td>
+                                    @item.OldAccountHolderName
+                                    <div class="muted">****@item.OldAccountLast4</div>
+                                </td>
+                                <td>
+                                    @item.NewAccountHolderName
+                                    <div class="muted">****@item.NewAccountLast4</div>
+                                </td>
+                                <td>@item.NewIFSCCode</td>
+                                <td>@item.ChangeReason</td>
+                                <td>@item.RequestedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                                <td>
+                                    <span class="status @statusClass">@item.Status</span>
+                                </td>
+
+                                <td>
+                                    @if (item.Status == "Pending")
+                                    {
+                                        <div class="actions">
+                                            <form method="post" action="/VendorBankChange/Approve">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <button type="submit" class="action-btn approve-btn">
+                                                    Approve
+                                                </button>
+                                            </form>
+
+                                            <form method="post" action="/VendorBankChange/Reject">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <button type="submit" class="action-btn reject-btn">
+                                                    Reject
+                                                </button>
+                                            </form>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="muted">Reviewed</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="empty">
+                                No bank change requests found.
+                            </td>
+                            <td colspan="8" class="empty">
+                                No bank change requests found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</body>
+</html>

@@ -1,0 +1,341 @@
+﻿@model FraudDetection.Api.Models.VendorBankChangeRequest
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Bank Change Request";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bank Change Protection | FraudGuard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #080D0A;
+            color: #E5F0E8;
+            font-family: Arial, sans-serif;
+            padding: 30px 16px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+        }
+
+        .brand {
+            color: #4ADE80;
+            font-weight: 800;
+            font-size: 22px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: #111B14;
+            border: 1px solid #294333;
+            border-radius: 16px;
+            padding: 30px;
+        }
+
+        h1 {
+            font-size: 27px;
+            margin-bottom: 9px;
+        }
+
+        .subtitle {
+            color: #91A397;
+            font-size: 13px;
+            margin-bottom: 25px;
+        }
+
+        .section {
+            color: #4ADE80;
+            font-size: 13px;
+            font-weight: bold;
+            margin: 25px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #294333;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 17px;
+        }
+
+        label {
+            display: block;
+            color: #C5D6CA;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        input, textarea {
+            width: 100%;
+            background: #080D0A;
+            border: 1px solid #304738;
+            border-radius: 8px;
+            color: white;
+            padding: 13px;
+            outline: none;
+        }
+
+            input:focus, textarea:focus {
+                border-color: #4ADE80;
+            }
+
+            input[readonly] {
+                color: #91A397;
+            }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .field {
+            min-width: 0;
+        }
+
+        .full {
+            grid-column: 1 / -1;
+        }
+
+        .hint {
+            color: #82958A;
+            font-size: 11px;
+            margin-top: 6px;
+        }
+
+        .validation {
+            color: #FB7185;
+            font-size: 12px;
+            display: block;
+            margin-top: 5px;
+        }
+
+        .notice {
+            margin-top: 23px;
+            padding: 15px;
+            border: 1px solid #75551F;
+            background: #292111;
+            color: #FDE68A;
+            border-radius: 9px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        button, .back {
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        button {
+            background: #4ADE80;
+            color: #052E16;
+            border: none;
+        }
+
+            button:hover {
+                background: #86EFAC;
+            }
+
+        .back {
+            border: 1px solid #405247;
+            color: #D1D5DB;
+        }
+
+        @@media(max-width: 600px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .full {
+                grid-column: auto;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+
+            button, .back {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <div class="brand">FRAUDGUARD</div>
+
+        <div class="card">
+
+            <h1>Bank Change Protection</h1>
+
+            <p class="subtitle">
+                Submit a vendor bank detail change request for review.
+            </p>
+
+            <form action="/VendorBankChange/Create"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden"
+                       id="VendorId"
+                       name="VendorId"
+                       value="@Model.VendorId" />
+
+                <div class="section">01 — Existing Bank Details</div>
+
+                <div class="grid">
+
+                    <div class="field">
+                        <label>Current Account Holder</label>
+
+                        <input type="text"
+                               value="@Model.OldAccountHolderName"
+                               readonly />
+                    </div>
+
+                    <div class="field">
+                        <label>Current Account (Last 4 Digits)</label>
+
+                        <input type="text"
+                               value="**** @Model.OldAccountLast4"
+                               readonly />
+                    </div>
+
+                </div>
+
+                <div class="section">02 — Proposed Bank Details</div>
+
+                <div class="grid">
+
+                    <div class="field">
+
+                        <label for="NewAccountHolderName">
+                            New Account Holder Name *
+                        </label>
+
+                        <input type="text"
+                               id="NewAccountHolderName"
+                               name="NewAccountHolderName"
+                               required
+                               maxlength="150"
+                               autocomplete="off"
+                               placeholder="Enter account holder name" />
+
+                    </div>
+
+                    <div class="field">
+
+                        <label for="NewAccountLast4">
+                            New Account Last 4 Digits *
+                        </label>
+
+                        <input type="text"
+                               id="NewAccountLast4"
+                               name="NewAccountLast4"
+                               required
+                               maxlength="4"
+                               minlength="4"
+                               pattern="[0-9]{4}"
+                               inputmode="numeric"
+                               autocomplete="off"
+                               placeholder="Example: 4821" />
+
+                        <div class="hint">Enter exactly 4 digits.</div>
+
+                    </div>
+
+                    <div class="field full">
+
+                        <label for="NewIFSCCode">
+                            New IFSC Code *
+                        </label>
+
+                        <input type="text"
+                               id="NewIFSCCode"
+                               name="NewIFSCCode"
+                               required
+                               maxlength="11"
+                               minlength="11"
+                               pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}"
+                               autocomplete="off"
+                               placeholder="Example: SBIN0001234" />
+
+                        <div class="hint">Enter a valid 11-character IFSC code.</div>
+
+                    </div>
+
+                    <div class="field full">
+
+                        <label for="ChangeReason">
+                            Reason for Bank Change *
+                        </label>
+
+                        <textarea id="ChangeReason"
+                                  name="ChangeReason"
+                                  required
+                                  maxlength="500"
+                                  placeholder="Explain why the vendor bank details need to change"></textarea>
+
+                    </div>
+
+                </div>
+
+                <div class="notice">
+                    <strong>Security Alert:</strong>
+
+                    This request will remain pending until reviewed by an
+                    authorized administrator. Submitting this form does not
+                    change the vendor's registered bank details.
+
+                    Never enter a complete bank account number.
+                </div>
+
+                <div class="actions">
+
+                    <a href="/VendorManagement/Index"
+                       class="back">
+                        Cancel
+                    </a>
+
+                    <button type="submit">
+                        Submit for Review →
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</body>
+</html>

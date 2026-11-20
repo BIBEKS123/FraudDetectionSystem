@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36518.9 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FraudDetection.Api", "FraudDetection.Api\FraudDetection.Api.csproj", "{2A96CF5F-DB1E-48E6-AB3A-8B12BA4F96FD}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{2A96CF5F-DB1E-48E6-AB3A-8B12BA4F96FD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2A96CF5F-DB1E-48E6-AB3A-8B12BA4F96FD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2A96CF5F-DB1E-48E6-AB3A-8B12BA4F96FD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2A96CF5F-DB1E-48E6-AB3A-8B12BA4F96FD}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {2AECD3B4-890E-4B60-B905-339C66C08629}
+	EndGlobalSection
+EndGlobal

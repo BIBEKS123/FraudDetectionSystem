@@ -1,0 +1,390 @@
+﻿
+@model IEnumerable<FraudDetection.Api.Models.Vendor>
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Vendor Risk Scoring";
+
+    var vendors = Model?.ToList() ?? new List<FraudDetection.Api.Models.Vendor>();
+
+    int BankRisk(FraudDetection.Api.Models.Vendor v) =>
+        v.BankDetailsVerified ? 10 : 85;
+
+    int ProfileRisk(FraudDetection.Api.Models.Vendor v)
+    {
+        int missing = 0;
+        if (string.IsNullOrWhiteSpace(v.GSTIN)) missing++;
+        if (string.IsNullOrWhiteSpace(v.Email)) missing++;
+        if (string.IsNullOrWhiteSpace(v.Phone)) missing++;
+
+        return missing == 0 ? 15 : missing == 1 ? 40 : missing == 2 ? 65 : 85;
+    }
+
+    int OperationalRisk(FraudDetection.Api.Models.Vendor v) =>
+        v.IsActive ? 10 : 90;
+
+    int ComplianceRisk(FraudDetection.Api.Models.Vendor v) =>
+        string.IsNullOrWhiteSpace(v.GSTIN) ? 80 : 15;
+
+    int OverallRisk(FraudDetection.Api.Models.Vendor v) =>
+        (int)Math.Round(
+            BankRisk(v) * 0.35 +
+            ProfileRisk(v) * 0.25 +
+            OperationalRisk(v) * 0.20 +
+            ComplianceRisk(v) * 0.20);
+
+    string RiskLevel(int score) =>
+        score >= 70 ? "HIGH" : score >= 40 ? "MEDIUM" : "LOW";
+
+    string RiskClass(int score) =>
+        score >= 70 ? "high" : score >= 40 ? "medium" : "low";
+
+    var total = vendors.Count;
+    var active = vendors.Count(v => v.IsActive);
+    var inactive = total - active;
+    var verified = vendors.Count(v => v.BankDetailsVerified);
+    var pending = total - verified;
+
+    var highRisk = vendors.Count(v => OverallRisk(v) >= 70);
+    var mediumRisk = vendors.Count(v => OverallRisk(v) >= 40 && OverallRisk(v) < 70);
+    var lowRisk = vendors.Count(v => OverallRisk(v) < 40);
+
+    var averageRisk = total == 0 ? 0 :
+        (int)Math.Round(vendors.Average(v => OverallRisk(v)));
+
+    var avgBank = total == 0 ? 0 : (int)Math.Round(vendors.Average(v => BankRisk(v)));
+    var avgProfile = total == 0 ? 0 : (int)Math.Round(vendors.Average(v => ProfileRisk(v)));
+    var avgOperational = total == 0 ? 0 : (int)Math.Round(vendors.Average(v => OperationalRisk(v)));
+    var avgCompliance = total == 0 ? 0 : (int)Math.Round(vendors.Average(v => ComplianceRisk(v)));
+
+    var scoreColor = averageRisk >= 70 ? "#F87171" :
+                     averageRisk >= 40 ? "#FBBF24" : "#4ADE80";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FraudGuard | Vendor Risk Intelligence</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#070B09;color:#E8F0EA;font-family:Arial,sans-serif;min-height:100vh}
+a{text-decoration:none;color:inherit}
+
+.app{display:flex;min-height:100vh}
+.sidebar{width:225px;background:#0D1510;border-right:1px solid #243A2C;position:fixed;top:0;bottom:0;left:0;display:flex;flex-direction:column;z-index:5}
+.brand{height:68px;display:flex;align-items:center;padding:0 18px;border-bottom:1px solid #243A2C;font-size:17px;font-weight:800}
+.brand-mark{width:30px;height:30px;border-radius:9px;background:#4ADE80;color:#052E16;display:grid;place-items:center;margin-right:10px;font-weight:900}
+.brand span{color:#4ADE80}
+.side-label{font-size:9px;color:#718579;letter-spacing:1.5px;padding:24px 19px 10px}
+.nav a{display:flex;align-items:center;gap:12px;padding:13px 19px;color:#A2B1A6;font-size:12px;border-left:3px solid transparent}
+.nav a:hover,.nav a.active{background:#17251B;color:#4ADE80;border-left-color:#4ADE80}
+.nav-icon{width:18px;text-align:center;font-size:15px}
+.security{margin-top:auto;border-top:1px solid #243A2C;padding:18px;color:#91A399;font-size:10px}
+.protected{color:#4ADE80;margin-top:8px}
+
+.main{margin-left:225px;width:calc(100% - 225px);min-width:0}
+.topbar{height:68px;background:#0D1510;border-bottom:1px solid #243A2C;display:flex;align-items:center;justify-content:space-between;padding:0 25px;gap:15px}
+.search{background:#080D0A;border:1px solid #304437;border-radius:7px;padding:11px 13px;color:white;width:min(440px,55%);outline:none}
+.search:focus{border-color:#4ADE80}
+.user{font-size:11px;color:#D5E2D8;white-space:nowrap}
+
+.content{padding:25px 27px;max-width:1700px;margin:auto}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-bottom:22px}
+.page-head h1{font-size:22px;margin-bottom:7px}
+.page-head p{font-size:11px;color:#91A399}
+.btn{border:1px solid #304437;background:#142019;color:#D5E2D8;padding:11px 14px;border-radius:7px;font-size:11px;font-weight:bold;display:inline-block}
+.btn.primary{background:#4ADE80;border-color:#4ADE80;color:#052E16}
+.btn:hover{filter:brightness(1.12)}
+
+.panel{background:#101914;border:1px solid #243A2C;border-radius:11px;box-shadow:0 8px 24px #0005}
+.overview{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:13px;padding:18px;margin-bottom:18px}
+.gauge-panel{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px}
+.gauge{width:170px;height:95px;position:relative;overflow:hidden;margin:4px auto 0}
+.gauge:before{content:"";position:absolute;width:160px;height:160px;left:5px;top:10px;border-radius:50%;background:conic-gradient(from 270deg,#4ADE80 0deg,#4ADE80 55deg,#FBBF24 55deg,#FBBF24 115deg,#F87171 115deg,#F87171 180deg,transparent 180deg);mask:radial-gradient(circle,transparent 57%,#000 59%);-webkit-mask:radial-gradient(circle,transparent 57%,#000 59%)}
+.needle{position:absolute;bottom:5px;left:84px;width:3px;height:77px;background:#F8FAFC;transform-origin:bottom center;transform:rotate(calc(-90deg + (var(--score) * 1.8deg)));border-radius:4px}
+.needle:after{content:"";position:absolute;width:11px;height:11px;background:#4ADE80;border:2px solid #D1FAE5;border-radius:50%;bottom:-5px;left:-5px}
+.score-number{font-size:35px;font-weight:800;margin-top:0}
+.score-label{font-size:11px;color:#91A399;margin:5px 0 12px}
+.risk-badge{padding:8px 16px;border-radius:20px;font-size:11px;font-weight:bold}
+.risk-badge.high{background:#3B2020;color:#FCA5A5}
+.risk-badge.medium{background:#3D3016;color:#FCD34D}
+.risk-badge.low{background:#123D25;color:#4ADE80}
+.gauge-scale{display:flex;justify-content:space-between;width:100%;font-size:9px;color:#91A399;margin-top:23px}
+.gauge-scale b{display:block;font-size:11px;margin-bottom:4px}
+
+.info-card{padding:19px;border:1px solid #243A2C;border-radius:10px;background:#111D15;min-height:220px}
+.card-title{font-size:13px;font-weight:bold;margin-bottom:17px}
+.card-title span{margin-right:8px;color:#4ADE80}
+.info-row{display:flex;justify-content:space-between;gap:10px;margin:14px 0;font-size:11px;color:#91A399}
+.info-row strong{color:#E8F0EA;text-align:right}
+.green{color:#4ADE80!important}
+.yellow{color:#FBBF24!important}
+.red{color:#F87171!important}
+
+.section{padding:19px;margin-bottom:18px}
+.section-title{font-size:15px;font-weight:bold;margin-bottom:16px}
+.category{background:#142019;border:1px solid #243A2C;border-radius:9px;padding:15px;margin-top:9px}
+.category-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.category-name{font-size:12px;font-weight:bold}
+.category-desc{font-size:10px;color:#91A399;margin-top:6px}
+.category-score{text-align:right;font-size:20px;font-weight:bold}
+.category-score small{display:block;font-size:9px;color:#91A399;font-weight:normal;margin-top:4px}
+.bar{height:6px;background:#26382B;border-radius:10px;overflow:hidden;margin-top:15px}
+.bar-fill{height:100%;border-radius:10px}
+
+.vendor-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.vendor-header h2{font-size:15px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:900px}
+th{text-align:left;background:#142019;color:#91A399;font-size:9px;letter-spacing:1px;padding:14px}
+td{padding:14px 13px;border-bottom:1px solid #243A2C;font-size:11px;color:#D5E2D8}
+tbody tr:hover{background:#17251B}
+.pill{padding:6px 9px;border-radius:20px;font-size:9px;font-weight:bold}
+.pill.high{background:#3B2020;color:#FCA5A5}
+.pill.medium{background:#3D3016;color:#FCD34D}
+.pill.low{background:#123D25;color:#4ADE80}
+.action{color:#4ADE80;font-weight:bold}
+.empty{text-align:center;padding:35px;color:#91A399}
+.footer{text-align:center;color:#718579;font-size:10px;padding:18px}
+
+@@media(max-width:1100px){.overview{grid-template-columns:1fr 1fr}.gauge-panel{grid-column:span 2}}
+@@media(max-width:700px){.sidebar{width:58px}.brand{padding:0 14px}.brand-text,.side-label,.nav a span:not(.nav-icon),.security{display:none}.nav a{justify-content:center;padding:15px 5px}.main{margin-left:58px;width:calc(100% - 58px)}.topbar{padding:0 12px}.content{padding:17px 12px}.overview{grid-template-columns:1fr}.gauge-panel{grid-column:auto}.user{display:none}}
+@@media(max-width:450px){.info-card{min-height:auto}.page-head h1{font-size:18px}}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar">
+    <div class="brand">
+        <div class="brand-mark">F</div>
+        <div class="brand-text">FRAUD<span>GUARD</span></div>
+    </div>
+
+    <div class="side-label">WORKSPACE</div>
+    <nav class="nav">
+        <a href="/"><span class="nav-icon">▦</span><span>Dashboard</span></a>
+        <a href="/VendorManagement/Create"><span class="nav-icon">✚</span><span>Vendor Onboarding</span></a>
+        <a href="/FraudAlerts"><span class="nav-icon">⬟</span><span>Fraud Alerts</span></a>
+        <a href="/VendorManagement" class="active"><span class="nav-icon">◈</span><span>Vendor Risk Scoring</span></a>
+        <a href="/Transactions"><span class="nav-icon">▤</span><span>Transactions</span></a>
+        <a href="/Invoice"><span class="nav-icon">▧</span><span>Invoice Management</span></a>
+        <a href="/PurchaseOrder"><span class="nav-icon">▣</span><span>Purchase Orders</span></a>
+        <a href="/VendorBankChange"><span class="nav-icon">⌑</span><span>Bank Change Requests</span></a>
+    </nav>
+
+    <div class="security">
+        SECURITY STATUS
+        <div class="protected">● Vendor assessment active</div>
+    </div>
+</aside>
+
+<main class="main">
+    <header class="topbar">
+        <input id="globalSearch" class="search" type="text" placeholder="Search vendor, code or GSTIN..." />
+        <div class="user">● &nbsp; Vendor Risk Overview</div>
+    </header>
+
+    <div class="content">
+
+        <div class="page-head">
+            <div>
+                <h1>Vendor Risk Scoring Dashboard</h1>
+                <p>Portfolio-wide vendor assessment using registered vendor information</p>
+            </div>
+            <div>
+                <a href="/VendorManagement/Create" class="btn primary">+ Add Vendor</a>
+                <a href="/VendorBankChange" class="btn">Bank Requests</a>
+            </div>
+        </div>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="panel" style="padding:13px;margin-bottom:15px;color:#4ADE80">
+                ✓ @TempData["Success"]
+            </div>
+        }
+
+        <section class="panel overview">
+
+            <div class="gauge-panel">
+                <div class="gauge" style="--score:@averageRisk">
+                    <div class="needle"></div>
+                </div>
+                <div class="score-number" style="color:@scoreColor">@averageRisk</div>
+                <div class="score-label">Average Portfolio Risk Score</div>
+                <span class="risk-badge @(averageRisk >= 70 ? "high" : averageRisk >= 40 ? "medium" : "low")">
+                    @(total == 0 ? "NO DATA" : RiskLevel(averageRisk))
+                </span>
+                <div class="gauge-scale">
+                    <div><b class="green">0</b>LOW</div>
+                    <div><b class="yellow">40</b>MEDIUM</div>
+                    <div><b class="red">70</b>HIGH</div>
+                    <div><b>100</b>MAX</div>
+                </div>
+            </div>
+
+            <div class="info-card">
+                <div class="card-title"><span>▣</span> Portfolio Assessment</div>
+                <div class="info-row"><span>Total Vendors</span><strong>@total</strong></div>
+                <div class="info-row"><span>Active Vendors</span><strong class="green">@active</strong></div>
+                <div class="info-row"><span>Inactive Vendors</span><strong class="red">@inactive</strong></div>
+                <div class="info-row"><span>Verified Bank Accounts</span><strong class="green">@verified</strong></div>
+                <div class="info-row"><span>Pending Verification</span><strong class="yellow">@pending</strong></div>
+            </div>
+
+            <div class="info-card">
+                <div class="card-title"><span>⌁</span> Risk Distribution</div>
+                <div class="info-row"><span>High Risk Vendors</span><strong class="red">@highRisk</strong></div>
+                <div class="info-row"><span>Medium Risk Vendors</span><strong class="yellow">@mediumRisk</strong></div>
+                <div class="info-row"><span>Low Risk Vendors</span><strong class="green">@lowRisk</strong></div>
+                <div class="info-row"><span>Assessment Coverage</span><strong>@(total == 0 ? 0 : 100)%</strong></div>
+                <div class="info-row"><span>Scoring Method</span><strong>Rule-based</strong></div>
+            </div>
+
+        </section>
+
+        <section class="panel section">
+            <div class="section-title">Portfolio Risk Category Breakdown</div>
+
+            <div class="category">
+                <div class="category-top">
+                    <div>
+                        <div class="category-name yellow">◉ &nbsp; Bank Verification Risk</div>
+                        <div class="category-desc">Average across all vendors · Weight 35%</div>
+                    </div>
+                    <div class="category-score yellow">@avgBank<small>Contribution: @((avgBank * 0.35).ToString("0.0"))</small></div>
+                </div>
+                <div class="bar"><div class="bar-fill" style="width:@avgBank%;background:#FBBF24"></div></div>
+            </div>
+
+            <div class="category">
+                <div class="category-top">
+                    <div>
+                        <div class="category-name red">▤ &nbsp; Vendor Profile Risk</div>
+                        <div class="category-desc">Missing GSTIN, email or phone · Weight 25%</div>
+                    </div>
+                    <div class="category-score red">@avgProfile<small>Contribution: @((avgProfile * 0.25).ToString("0.0"))</small></div>
+                </div>
+                <div class="bar"><div class="bar-fill" style="width:@avgProfile%;background:#F87171"></div></div>
+            </div>
+
+            <div class="category">
+                <div class="category-top">
+                    <div>
+                        <div class="category-name yellow">▦ &nbsp; Operational Risk</div>
+                        <div class="category-desc">Vendor active/inactive status · Weight 20%</div>
+                    </div>
+                    <div class="category-score yellow">@avgOperational<small>Contribution: @((avgOperational * 0.20).ToString("0.0"))</small></div>
+                </div>
+                <div class="bar"><div class="bar-fill" style="width:@avgOperational%;background:#FBBF24"></div></div>
+            </div>
+
+            <div class="category">
+                <div class="category-top">
+                    <div>
+                        <div class="category-name blue">◆ &nbsp; Compliance Data Risk</div>
+                        <div class="category-desc">GSTIN availability indicator · Weight 20%</div>
+                    </div>
+                    <div class="category-score blue">@avgCompliance<small>Contribution: @((avgCompliance * 0.20).ToString("0.0"))</small></div>
+                </div>
+                <div class="bar"><div class="bar-fill" style="width:@avgCompliance%;background:#60A5FA"></div></div>
+            </div>
+        </section>
+
+        <section class="panel section">
+            <div class="vendor-header">
+                <h2>All Vendor Risk Register</h2>
+                <span style="font-size:10px;color:#91A399">@total registered vendors</span>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>VENDOR</th>
+                            <th>GSTIN</th>
+                            <th>BANK VERIFICATION</th>
+                            <th>RISK SCORE</th>
+                            <th>RISK LEVEL</th>
+                            <th>STATUS</th>
+                            <th>BANK ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vendorTable">
+                    @if (vendors.Any())
+                    {
+                        foreach (var vendor in vendors)
+                        {
+                            var vendorScore = OverallRisk(vendor);
+                            <tr>
+                                <td>
+                                    <strong>@vendor.VendorName</strong><br />
+                                    <span style="color:#91A399">@vendor.VendorCode</span>
+                                </td>
+                                <td>@(vendor.GSTIN ?? "Not provided")</td>
+                                <td>
+                                    @if (vendor.BankDetailsVerified)
+                                    {
+                                        <span class="green">● VERIFIED</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="yellow">● PENDING</span>
+                                    }
+                                </td>
+                                <td>
+                                    <strong style="color:@(vendorScore >= 70 ? "#F87171" : vendorScore >= 40 ? "#FBBF24" : "#4ADE80")">
+                                        @vendorScore / 100
+                                    </strong>
+                                    <div class="bar" style="width:75px;margin-top:6px">
+                                        <div class="bar-fill" style="width:@vendorScore%;background:@(vendorScore >= 70 ? "#F87171" : vendorScore >= 40 ? "#FBBF24" : "#4ADE80")"></div>
+                                    </div>
+                                </td>
+                                <td><span class="pill @RiskClass(vendorScore)">@RiskLevel(vendorScore)</span></td>
+                                <td>@(vendor.IsActive ? "ACTIVE" : "INACTIVE")</td>
+                                <td>
+                                    @if (vendor.IsActive &&
+                                        !string.IsNullOrWhiteSpace(vendor.BankAccountLast4) &&
+                                        !string.IsNullOrWhiteSpace(vendor.IFSCCode) &&
+                                        !string.IsNullOrWhiteSpace(vendor.BankAccountHolderName))
+                                    {
+                                        <a class="action" href="/VendorBankChange/Create?vendorId=@vendor.Id">Request Change</a>
+                                    }
+                                    else
+                                    {
+                                        <span style="color:#718579">Unavailable</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="7" class="empty">No vendors found. Add your first vendor.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="footer">FraudGuard Enterprise · Vendor Risk Intelligence</div>
+    </div>
+</main>
+</div>
+
+<script>
+document.getElementById("globalSearch").addEventListener("input", function () {
+    const value = this.value.toLowerCase();
+    document.querySelectorAll("#vendorTable tr").forEach(row => {
+        row.style.display = row.innerText.toLowerCase().includes(value) ? "" : "none";
+    });
+});
+</script>
+</body>
+</html>
+
